@@ -1,0 +1,88 @@
+{
+  "data": [
+    {
+      "id": "page-index",
+      "title": "百工论坛 · 首页",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1785320000000,
+      "canvasData": {
+        "x": 0,
+        "y": 0,
+        "group": 0,
+        "layoutSnapshot": {
+          "version": 1,
+          "contentHeight": 16,
+          "viewportWidth": 1440,
+          "sourceHash": "fnv1a-f38637f5",
+          "measuredAt": 1792070548977
+        }
+      },
+      "devMetadata": {
+        "htmlSrc": "index.html",
+        "interactions": []
+      }
+    },
+    {
+      "id": "image-001",
+      "title": "主题背景层 - 机械臂",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1785335000000,
+      "canvasData": {
+        "x": 0,
+        "y": 115,
+        "naturalSize": {
+          "width": 2132,
+          "height": 1600
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/theme-bg.jpg"
+      }
+    },
+    {
+      "id": "image-002",
+      "title": "主题叠加层 - 1960 Logo",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1785335000000,
+      "canvasData": {
+        "x": 480,
+        "y": 115,
+        "naturalSize": {
+          "width": 1781,
+          "height": 1920
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/theme-overlay.png"
+      }
+    },
+    {
+      "id": "image-003",
+      "title": "世界地图 - 工业分布",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1785335000000,
+      "canvasData": {
+        "x": 960,
+        "y": 115,
+        "naturalSize": {
+          "width": 2560,
+          "height": 1440
+        }
+      },
+      "devMetadata": {
+        "imageSrc": "assets/world-map.jpg"
+      }
+    }
+  ],
+  "config": {
+    "autoLayout": true,
+    "deviceType": "desktop",
+    "projectName": "百工论坛",
+    "visualEditorEnabled": false,
+    "showEdge": true
+  }
+}

@@ -1,0 +1,678 @@
+.post-detail-center {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.post-back-btn {
+  flex: 0 0 auto;
+  width: fit-content;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  background: transparent;
+  border: 1px solid var(--green-line);
+  border-radius: 4px;
+  color: var(--fg-2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.post-back-btn:hover {
+  background: var(--bg-panel);
+  color: var(--brass);
+  border-color: var(--brass-dim);
+}
+
+.post-detail-card {
+  flex: 0 0 auto;
+  background: rgba(12, 14, 16, 0.9);
+  border: 1px solid var(--green-line);
+  border-radius: 6px;
+  padding: 18px;
+  backdrop-filter: blur(4px);
+}
+
+.post-detail-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.post-detail-meta .item-tag {
+  cursor: pointer;
+}
+
+.post-detail-date {
+  margin-left: auto;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  color: var(--fg-2);
+  font-size: 11px;
+}
+
+.post-detail-title {
+  margin: 0 0 12px;
+  color: var(--fg);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.post-detail-body {
+  color: var(--fg-2);
+  font-size: 13px;
+  line-height: 1.8;
+  margin-bottom: 16px;
+}
+
+/* ===== Inline media ===== */
+.post-media-block {
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.post-media-video {
+  width: 100%;
+  max-height: 460px;
+  display: block;
+  background: #000;
+  border: 1px solid var(--green-line);
+  border-radius: 6px;
+}
+
+.post-media-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.post-media-grid.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.post-media-item {
+  padding: 0;
+  border: 1px solid var(--green-line);
+  border-radius: 6px;
+  overflow: hidden;
+  background: #000;
+  cursor: zoom-in;
+  line-height: 0;
+  transition: border-color 140ms ease;
+}
+
+.post-media-item img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  display: block;
+  transition: transform 160ms ease;
+}
+
+.post-media-item.single img {
+  height: auto;
+  max-height: 460px;
+  object-fit: contain;
+}
+
+.post-media-item:hover {
+  border-color: var(--brass-dim);
+}
+
+.post-media-item:hover img {
+  transform: scale(1.02);
+}
+
+.post-attachments {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--green-line);
+  border-radius: 4px;
+}
+
+.post-attachments-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--brass);
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+
+/* 整文件夹上传的附件：按文件夹合并，展开后再看具体文件 */
+.post-folder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.post-folder-entry {
+  border: 1px dashed var(--green-line);
+  border-radius: 4px;
+  background: rgba(10, 10, 11, 0.4);
+}
+
+.post-folder-entry-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  background: transparent;
+  border: none;
+  color: var(--fg);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.post-folder-entry-head > svg {
+  flex: 0 0 auto;
+  color: var(--brass);
+}
+
+.post-folder-entry-chevron {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  color: var(--fg-3);
+  transform: rotate(180deg);
+  transition: transform 140ms ease;
+}
+
+.post-folder-entry-chevron svg {
+  width: 12px;
+  height: 12px;
+}
+
+.post-folder-entry-chevron.open {
+  transform: rotate(-90deg);
+}
+
+.post-folder-entry-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.post-folder-entry-meta {
+  margin-left: auto;
+  flex: 0 0 auto;
+  color: var(--fg-3);
+  font-size: 11px;
+}
+
+.post-folder-entry-files {
+  padding: 0 10px 4px 28px;
+}
+
+.post-folder-entry-file {
+  border-top-color: transparent;
+}
+
+.post-attachment-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid rgba(39, 78, 58, 0.4);
+  font-size: 12px;
+}
+
+.post-attachment-icon {
+  color: var(--fg-2);
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.post-attachment-name {
+  flex: 1;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.post-attachment-preview-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.post-attachment-preview-link:hover {
+  color: var(--brass-bright);
+  text-decoration: underline;
+}
+
+.post-attachment-size {
+  color: var(--fg-2);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.post-attachment-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  background: transparent;
+  border: 1px solid var(--green-line);
+  border-radius: 3px;
+  color: var(--brass);
+  font-size: 11px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 140ms ease;
+}
+
+.post-attachment-download:hover {
+  border-color: var(--brass-dim);
+  color: var(--brass-bright);
+}
+
+.post-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.post-detail-author {
+  color: var(--brass);
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 140ms ease;
+}
+
+.post-detail-author:hover {
+  color: var(--brass-bright);
+  text-decoration: underline;
+}
+
+.post-collect-btn {
+  margin-left: auto;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  background: transparent;
+  border: 1px solid var(--green-line);
+  border-radius: 4px;
+  color: var(--fg-2);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.post-collect-btn:hover {
+  border-color: var(--brass-dim);
+  color: var(--brass);
+}
+
+.post-collect-btn.active {
+  background: rgba(201, 169, 97, 0.1);
+  border-color: var(--brass-dim);
+  color: var(--brass);
+}
+
+/* 帖子删除按钮 */
+.post-delete-btn {
+  height: 28px;
+  padding: 0 12px;
+  margin-left: 10px;
+  background: transparent;
+  border: 1px solid rgba(229, 57, 53, 0.45);
+  border-radius: 4px;
+  color: #e53935;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.post-delete-btn:hover {
+  background: rgba(229, 57, 53, 0.15);
+  border-color: #e53935;
+  color: #ff6b6b;
+}
+
+.post-comments {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: rgba(12, 14, 16, 0.9);
+  border: 1px solid var(--green-line);
+  border-radius: 6px;
+}
+
+.post-comment-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 0;
+}
+
+.post-comment {
+  padding: 12px 18px;
+  border-bottom: 1px solid rgba(39, 78, 58, 0.4);
+}
+
+.post-comment:last-child {
+  border-bottom: none;
+}
+
+.post-comment-author {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--brass);
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+/* ===== Threaded comments ===== */
+.post-comment-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.post-comment-avatar {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--green-soft);
+  border: 1px solid var(--green-line);
+  color: var(--brass);
+  font-size: 12px;
+  user-select: none;
+}
+
+.post-comment-author-name {
+  color: var(--brass);
+  font-size: 12px;
+}
+
+.post-comment-reply-to {
+  color: var(--fg-2);
+  font-size: 11px;
+}
+
+.post-comment-head .post-comment-date {
+  margin-left: auto;
+}
+
+.post-comment-reply-btn {
+  height: 22px;
+  padding: 0 8px;
+  background: transparent;
+  border: 1px solid var(--green-line);
+  border-radius: 3px;
+  color: var(--fg-2);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.post-comment-reply-btn:hover {
+  color: var(--brass);
+  border-color: var(--brass-dim);
+}
+
+.post-comment-delete-btn {
+  height: 22px;
+  padding: 0 8px;
+  background: transparent;
+  border: 1px solid var(--green-line);
+  border-radius: 3px;
+  color: var(--fg-2);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.post-comment-delete-btn:hover {
+  color: var(--red);
+  border-color: rgba(229, 57, 53, 0.45);
+}
+
+.post-comment-edit-btn {
+  height: 22px;
+  padding: 0 8px;
+  background: transparent;
+  border: 1px solid var(--green-line);
+  border-radius: 4px;
+  color: var(--green-text);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.post-comment-edit-btn:hover {
+  background: rgba(40, 160, 90, 0.25);
+  color: var(--green-bright);
+}
+
+.post-comment-edit-form {
+  margin-top: 6px;
+  padding: 8px;
+  background: rgba(30, 60, 45, 0.25);
+  border: 1px solid var(--green-line);
+  border-radius: 6px;
+}
+.post-comment-edit-textarea {
+  width: 100%;
+  font-family: inherit;
+  font-size: 12px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+.post-comment-edit-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+  align-items: center;
+}
+.post-comment-edit-cancel {
+  background: transparent;
+  border: 1px solid rgba(200, 200, 200, 0.3);
+  color: rgba(200, 200, 200, 0.7);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.post-comment-edit-cancel:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+/* 帖子编辑按钮 */
+.post-detail-edit-btn {
+  margin-left: auto;
+  background: transparent;
+  border: 1px solid var(--green-line);
+  border-radius: 4px;
+  color: var(--green-text);
+  font-size: 12px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.post-detail-edit-btn:hover {
+  background: rgba(40, 160, 90, 0.25);
+  color: var(--green-bright);
+}
+
+/* 帖子编辑表单 */
+.post-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: rgba(20, 50, 35, 0.3);
+  border: 1px solid var(--green-line);
+  border-radius: 8px;
+  margin: 8px 0;
+}
+.post-edit-title {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--green-line);
+  border-radius: 6px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 8px 12px;
+  font-family: inherit;
+}
+.post-edit-category {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--green-line);
+  border-radius: 6px;
+  color: #fff;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  align-self: flex-start;
+}
+.post-edit-summary {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--green-line);
+  border-radius: 6px;
+  color: #e0e0e0;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  font-family: inherit;
+  resize: vertical;
+}
+.post-edit-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.post-edit-cancel {
+  background: transparent;
+  border: 1px solid rgba(200, 200, 200, 0.3);
+  color: rgba(200, 200, 200, 0.7);
+  border-radius: 4px;
+  padding: 6px 14px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.post-edit-cancel:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.post-comment-replies {
+  margin-top: 8px;
+  border-left: 2px solid var(--green-line);
+}
+
+.post-comment.is-reply {
+  padding-left: 14px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.post-comment.is-reply .post-comment-content {
+  font-size: 12px;
+}
+
+.post-comment-reply-banner {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 18px;
+  border-top: 1px solid var(--green-line);
+  background: rgba(20, 48, 36, 0.35);
+  color: var(--fg-2);
+  font-size: 12px;
+}
+
+.post-comment-reply-banner b {
+  color: var(--brass);
+  font-weight: 600;
+}
+
+.post-comment-reply-cancel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  background: transparent;
+  border: 1px solid var(--green-line);
+  border-radius: 3px;
+  color: var(--fg-2);
+  font-size: 11px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.post-comment-reply-cancel:hover {
+  color: var(--red);
+  border-color: rgba(229, 57, 53, 0.45);
+}
+
+.post-comment-date {
+  color: var(--fg-3);
+  font-size: 10px;
+  font-family: "JetBrains Mono", Consolas, monospace;
+}
+
+.post-comment-content {
+  color: var(--fg-2);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.post-comment-input-bar {
+  height: 64px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--green-line);
+  display: flex;
+  gap: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  flex: 0 0 auto;
+}
+
+.post-comment-login-hint {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-3);
+  font-size: 12px;
+  border-top: 1px solid var(--green-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .post-back-btn, .post-collect-btn {
+    transition: none;
+  }
+}
