@@ -40,18 +40,45 @@ export interface GlobeHub {
   name: string
   hq: string
   desc?: string
+  website?: string
   provinceId?: string
   provinceName?: string
 }
 
-/** 省份数据：简化多边形 + 龙头企业 */
+/** 中德（或中外）合作基地 */
+export interface CooperationBase {
+  id: string
+  name: string
+  nameEn?: string
+  /** 基地类型：职业院校 / 产业园区 / 企业孵化中心 / 技术中心 / ... */
+  type: string
+  /** 基地展示照片（单张 URL，向后兼容） */
+  photoUrl: string
+  /** 基地展示照片数组（多张实拍：校门/实训车间/特色场景） */
+  photos?: string[]
+  /** 基地简介 */
+  desc: string
+  /** 成立/挂牌时间 */
+  established?: string
+  /** 德方 / 外方合作机构 */
+  partner?: string
+}
+
+/** 省份数据：简化多边形 + 龙头企业 + 省份介绍 + 合作基地 */
 export interface GlobeProvince {
   id: string
   name: string
+  /** 英文/德文州名，用于匹配 GeoJSON feature.name
+   *  （阿里云 DataV GeoAtlas / GADM 都是用英文/当地语言名） */
+  nameEn?: string
   /** 简化多边形顶点：[lon, lat][] */
   poly: [number, number][]
-  /** 省份内龙头企业：[lon, lat, 企业名称, 总部位置, 简介?] */
-  hubs: [number, number, string, string, string?][]
+  /** 省份内龙头企业：[lon, lat, 企业名称, 总部位置, 简介?, 官网?] */
+  hubs: [number, number, string, string, string?, string?][]
+  /** 省份文字介绍 */
+  intro?: string
+  /** 省内中德合作基地列表 */
+  bases?: CooperationBase[]
 }
 
 const DEG = Math.PI / 180
@@ -213,7 +240,12 @@ function parseGeoJSON(
     return { v: new Float32Array(v), ll: new Float32Array(ll), n: v.length / 3 }
   }
   for (const f of geojson.features) {
-    const name = (f.properties?.[idField] as string) || (f.properties?.name as string) || ''
+    const name =
+      (f.properties?.[idField] as string) ||
+      (f.properties?.NAME_1 as string) ||
+      (f.properties?.name as string) ||
+      (f.properties?.NL_NAME_1 as string) ||
+      ''
     if (!name || !f.geometry) continue
     const rings: Ring[] = []
     if (f.geometry.type === 'Polygon') {
@@ -236,12 +268,112 @@ function parseGeoJSON(
   return out
 }
 
+/* ---------------------------- 六边形 poly 生成（供无真实 GeoJSON 的省/州使用） ---------------------------- */
+function deg2rad(d: number) { return d * Math.PI / 180 }
+function lonLatToVec(lon: number, lat: number): Float32Array {
+  const clat = Math.cos(deg2rad(lat))
+  return new Float32Array([clat * Math.cos(deg2rad(lon)), clat * Math.sin(deg2rad(lon)), Math.sin(deg2rad(lat))])
+}
+
+/** 省级简化多边形构建（仅当 GlobeProvince.poly 有值时使用）
+ *  不再生成六边形——没有真实 GeoJSON 或简化 poly 的省直接不渲染
+ *  宁缺毋滥，不画抽象几何形状冒充真实边界 */
+function buildProvHex(p: GlobeProvince): Ring | null {
+  if (p.poly && p.poly.length >= 3) {
+    const ll = new Float32Array(p.poly.length * 2)
+    const v = new Float32Array(p.poly.length * 3)
+    for (let i = 0; i < p.poly.length; i++) {
+      ll[i * 2] = p.poly[i][0]; ll[i * 2 + 1] = p.poly[i][1]
+      const vec = lonLatToVec(p.poly[i][0], p.poly[i][1])
+      v[i * 3] = vec[0]; v[i * 3 + 1] = vec[1]; v[i * 3 + 2] = vec[2]
+    }
+    return { ll, v, n: p.poly.length }
+  }
+  // ❌ 不再生成自动六边形——没有真实边界就是没边界
+  return null
+}
+
+/* ---------------------------- GeoJSON name → GlobeProvince.id 映射 ----------------------------
+ * GeoJSON feature.name（阿里云 DataV 用中文，GADM 用当地语言英文名）
+ * GlobeProvince.id 格式为 `{国家代码}-{省州代码}`（如 de-bay, cn-heb）
+ * 必须手动映射，否则 matchProv 返回临时对象 id='bayern'，和基地 provinceId='de-bay' 永远匹配不上 */
+const GEOJSON_NAME_TO_PROV_ID: Record<string, string> = {
+  // —— 德国 16 州（GeoJSON 用当地语言名）——
+  'baden-württemberg': 'de-bw', 'baden-wurttemberg': 'de-bw', 'bayern': 'de-bay', 'berlin': 'de-ber',
+  'brandenburg': 'de-bra', 'bremen': 'de-bre', 'hamburg': 'de-ham', 'hessen': 'de-hes',
+  'mecklenburg-vorpommern': 'de-mlvp', 'niedersachsen': 'de-ls', 'nordrhein-westfalen': 'de-nw',
+  'rheinland-pfalz': 'de-rlp', 'saarland': 'de-sar', 'sachsen': 'de-sax', 'sachsen-anhalt': 'de-sa',
+  'schleswig-holstein': 'de-sh', 'thüringen': 'de-thur', 'thuringen': 'de-thur',
+
+  // —— 美国 50 州 ——
+  'california': 'us-ca', 'texas': 'us-tx', 'new york': 'us-ny', 'florida': 'us-fl',
+  'illinois': 'us-il', 'pennsylvania': 'us-pa', 'ohio': 'us-oh', 'georgia': 'us-ga',
+  'north carolina': 'us-nc', 'michigan': 'us-mi', 'new jersey': 'us-nj', 'virginia': 'us-va',
+  'washington': 'us-wa', 'arizona': 'us-az', 'massachusetts': 'us-ma', 'tennessee': 'us-tn',
+  'indiana': 'us-in', 'missouri': 'us-mo', 'maryland': 'us-md', 'wisconsin': 'us-wi',
+
+  // —— 日本 ——
+  'tokyo': 'jp-tokyo', 'osaka': 'jp-osaka', 'aichi': 'jp-aichi', 'hokkaido': 'jp-hokkaido',
+  'fukuoka': 'jp-fukuoka', 'hyogo': 'jp-hyogo', 'kanagawa': 'jp-kanagawa', 'saitama': 'jp-saitama',
+
+  // —— 英国 ——
+  'england': 'uk-eng', 'scotland': 'uk-sct', 'wales': 'uk-wls', 'northern ireland': 'uk-ni',
+  'greater london': 'uk-london',
+
+  // —— 法国 ——
+  'ile-de-france': 'fr-idf', 'provence-alpes-côte d\'azur': 'fr-paca',
+  'normandie': 'fr-norm', 'bretagne': 'fr-bret', 'grand est': 'fr-ge', 'occitanie': 'fr-oc',
+
+  // —— 中国（阿里云 DataV GeoAtlas 用中文）——
+  '北京市': 'cn-bj', '天津市': 'cn-tj', '河北省': 'cn-heb', '山西省': 'cn-sx',
+  '内蒙古自治区': 'cn-nmg', '辽宁省': 'cn-ln', '吉林省': 'cn-jl', '黑龙江省': 'cn-hlj',
+  '上海市': 'cn-sh', '江苏省': 'cn-js', '浙江省': 'cn-zj', '安徽省': 'cn-ah',
+  '福建省': 'cn-fj', '江西省': 'cn-jx', '山东省': 'cn-sd', '河南省': 'cn-ha',
+  '湖北省': 'cn-hb', '湖南省': 'cn-hn', '广东省': 'cn-gd', '广西壮族自治区': 'cn-gx',
+  '海南省': 'cn-hn2', '重庆市': 'cn-cq', '四川省': 'cn-sc', '贵州省': 'cn-gz',
+  '云南省': 'cn-yn', '西藏自治区': 'cn-xz', '陕西省': 'cn-sn', '甘肃省': 'cn-gs',
+  '青海省': 'cn-qh', '宁夏回族自治区': 'cn-nx', '新疆维吾尔自治区': 'cn-xj',
+  '台湾省': 'cn-tw', '香港特别行政区': 'cn-hk', '澳门特别行政区': 'cn-mo',
+}
+
+/** 从 GeoJSON feature.name 匹配到 countryProvinces 里的 GlobeProvince
+ *  优先级：手动映射表 > GlobeProvince.id === key > GlobeProvince.nameEn === key
+ *          > GlobeProvince.name === fullName > normName(GlobeProvince.name) === key
+ *  找不到时返回 null（不再构造临时对象，避免 id 格式不匹配） */
+function matchProvById(
+  key: string, fullName: string, provinces: GlobeProvince[]
+): GlobeProvince | null {
+  const mapped = GEOJSON_NAME_TO_PROV_ID[key]
+  if (mapped) {
+    const found = provinces.find(p => p.id === mapped)
+    if (found) return found
+  }
+  let p = provinces.find(pp => pp.id === key)
+  if (p) return p
+  p = provinces.find(pp => pp.nameEn && (pp.nameEn.toLowerCase() === key || pp.nameEn.toLowerCase() === fullName.toLowerCase()))
+  if (p) return p
+  p = provinces.find(pp => pp.name === fullName)
+  if (p) return p
+  const normName = (n: string) => n.replace(/(省|市|自治区|特别行政区|直辖市|地区|州)$/u, '').trim()
+  p = provinces.find(pp => normName(pp.name).toLowerCase() === key.toLowerCase())
+  if (p) return p
+  return null
+}
+
 /* ---------------------------- 国家 GeoJSON 省份数据 URL 映射 ---------------------------- */
 
 // GeoJSON 落地 public/geo/ 目录，Vite 打包进 dist 根路径，相对路径 fetch 无 CORS 问题
 const COUNTRY_GEOJSON_URLS: Record<string, string> = {
-  'China': '/geo/china.geojson',
-  // 其他国家暂无真实省级 GeoJSON，fallback 到简化 poly
+  'China':       '/geo/china.geojson',
+  'Germany':     '/geo/germany.geojson',
+  'Deutschland': '/geo/germany.geojson',
+  'USA':         '/geo/usa.geojson',
+  'United States':'/geo/usa.geojson',
+  'Japan':       '/geo/japan.geojson',
+  'Nihon':       '/geo/japan.geojson',
+  'UK':          '/geo/uk.geojson',
+  'United Kingdom':'/geo/uk.geojson',
+  'France':      '/geo/france.geojson',
 }
 
 function getCountryGeoURL(mapName: string, nameEn?: string): string | null {
@@ -922,38 +1054,68 @@ export default function GlobeCanvas({
       }
       ctx.restore()
 
-      // ── 省份数据准备 ──
+      // ── 省份数据准备（优先真实 GeoJSON rings，fallback 到简化 poly 或自动六边形） ──
       const realProvinces = activeProvinceRings.current
       const normName = (n: string) => n.replace(/(省|市|自治区|特别行政区|直辖市|地区|州)$/u, '').trim()
-      const findRings = (name: string): Ring[] | null => {
+      const findRings = (p: GlobeProvince): Ring[] | null => {
         if (!realProvinces) return null
-        const k = normName(name)
-        const hit = realProvinces.get(k) || realProvinces.get(name)
-        return hit?.rings ?? null
+        // 1. 先用 GEOJSON_NAME_TO_PROV_ID 反向找（GlobeProvince.id → GeoJSON name key）
+        //    GeoJSON 存 key 时用了 GEOJSON name（bayern），这里查反向：
+        //    遍历 GEOJSON_NAME_TO_PROV_ID 找哪个 key 映射到 p.id
+        for (const [geoName, gpId] of Object.entries(GEOJSON_NAME_TO_PROV_ID)) {
+          if (gpId === p.id) {
+            const hit = realProvinces.get(geoName)
+            if (hit) return hit.rings
+          }
+        }
+        // 2. 直接用 GlobeProvince.nameEn（如果有，比如 Bayern）
+        if (p.nameEn) {
+          const hit = realProvinces.get(p.nameEn.toLowerCase()) || realProvinces.get(p.nameEn)
+          if (hit) return hit.rings
+        }
+        // 3. normName 后查（中文省名）
+        const k = normName(p.name)
+        const hit2 = realProvinces.get(k) || realProvinces.get(p.name)
+        return hit2?.rings ?? null
       }
-      type ProvDraw = { id: string; name: string; rings: Ring[] | null; hubs: GlobeProvince['hubs'] }
-      const drawList: ProvDraw[] = provinces.map(p => ({
-        id: p.id, name: p.name, rings: findRings(p.name), hubs: p.hubs ?? [],
-      }))
+      type ProvDraw = { id: string; name: string; rings: Ring[]; hubs: GlobeProvince['hubs'] }
+      const drawList: ProvDraw[] = provinces.map(p => {
+        const real = findRings(p)
+        if (real && real.length > 0) return { id: p.id, name: p.name, rings: real, hubs: p.hubs ?? [] }
+        const hex = buildProvHex(p)
+        return { id: p.id, name: p.name, rings: hex ? [hex] : [], hubs: p.hubs ?? [] }
+      })
       if (realProvinces) {
         const provNames = new Set(drawList.map(d => normName(d.name)))
         for (const [key, val] of realProvinces) {
-          if (!provNames.has(key)) {
-            drawList.push({ id: key, name: val.name, rings: val.rings, hubs: [] })
+          // 先尝试匹配到 GlobeProvince（用 GEOJSON_NAME_TO_PROV_ID 映射）
+          const gpid = GEOJSON_NAME_TO_PROV_ID[key]
+          const existingByGpId = gpid ? drawList.find(d => d.id === gpid) : null
+          const existingByName = provNames.has(key)
+          if (existingByGpId && existingByGpId.rings.length === 0) {
+            // GlobeProvince 有 id 但没 real GeoJSON rings → 补上
+            existingByGpId.rings = val.rings
+          } else if (existingByName) {
+            // 已有同名的 → 跳过
+          } else {
+            // 完全新的（GeoJSON 有但 GlobeProvince 里没有）→ 用映射 id push 或 key 作为 fallback
+            const pushId = gpid ?? key
+            const foundProv = gpid ? provinces.find(p => p.id === gpid) : null
+            drawList.push({ id: pushId, name: val.name, rings: val.rings, hubs: foundProv?.hubs ?? [] })
           }
         }
       }
 
       // ── 省份填充（半透明亮绿）+ hover 立体突起 ──
       for (const pd of drawList) {
-        if (!pd.rings) continue
+        if (!pd.rings || pd.rings.length === 0) continue
         const isHover = hoverProvinceId === pd.id
         ctx.save()
         if (isHover) {
           for (const ring of pd.rings) {
             const pts: [number, number][] = []
             for (let i = 0; i < ring.n; i++) pts.push([ring.ll[i * 2], ring.ll[i * 2 + 1]])
-            drawPolyThickness(pts, centerLat, centerLon, fitScale, cx0, cy0, 14)
+            drawPolyThickness(pts, centerLat, centerLon, fitScale, cx0, cy0, 22)  // 突起 14→22
           }
         }
         for (const ring of pd.rings) {
@@ -967,9 +1129,9 @@ export default function GlobeCanvas({
           }
           ctx.closePath()
           if (isHover) {
-            ctx.fillStyle = 'rgba(90, 245, 150, 0.45)'
-            ctx.shadowColor = 'rgba(100, 255, 160, 0.9)'
-            ctx.shadowBlur = 20
+            ctx.fillStyle = 'rgba(100, 255, 170, 0.58)'   // 更亮
+            ctx.shadowColor = 'rgba(100, 255, 160, 0.95)'
+            ctx.shadowBlur = 36                            // 20→36
           } else {
             ctx.fillStyle = 'rgba(55, 210, 130, 0.28)'
             ctx.shadowBlur = 0
@@ -1128,14 +1290,6 @@ export default function GlobeCanvas({
       const spanLat = Math.max(1, maxLat - minLat)
       const fitScale = Math.min(width * 0.72 / (spanLon * DEG), height * 0.72 / (spanLat * DEG)) * countryZoom
       const realProvinces = activeProvinceRings.current
-      const normName = (n: string) => n.replace(/(省|市|自治区|特别行政区|直辖市|地区|州)$/u, '').trim()
-      const matchProv = (key: string, fullName: string): GlobeProvince | null => {
-        // 先找完全匹配
-        let p = provinces.find(pp => pp.id === key || pp.name === fullName || pp.name === key || normName(pp.name) === key)
-        if (p) return p
-        // 构造临时返回值（没有 poly 也能 hover）
-        return { id: key, name: fullName, poly: [], hubs: [] }
-      }
       const pointInRing = (ring: Ring): boolean => {
         let inside = false
         for (let j = 0, k = ring.n - 1; j < ring.n; k = j++) {
@@ -1165,20 +1319,21 @@ export default function GlobeCanvas({
             isInner = true
           }
           if (hit) {
-            return matchProv(key, val.name)
+            return matchProvById(key, val.name, provinces)
           }
         }
       }
-      // fallback：简化 poly（旧数据，或 GeoJSON 还没 fetch 到）
+      // fallback：简化 poly / 自动六边形（无真实 GeoJSON 的省也能交互）
       for (let i = provinces.length - 1; i >= 0; i--) {
         const p = provinces[i]
-        if (!p.poly || p.poly.length < 3) continue
+        const ring = buildProvHex(p)
+        if (!ring) continue
         let inside = false
-        for (let j = 0, k = p.poly.length - 1; j < p.poly.length; k = j++) {
-          const [lon0, lat0] = p.poly[k]
-          const [lon1, lat1] = p.poly[j]
-          const [x0, y0] = projectFlat(lon0, lat0, country.lat, country.lon, fitScale)
-          const [x1, y1] = projectFlat(lon1, lat1, country.lat, country.lon, fitScale)
+        for (let j = 0, k = ring.n - 1; j < ring.n; k = j++) {
+          const lon0 = ring.ll[k * 2], lat0 = ring.ll[k * 2 + 1]
+          const lon1 = ring.ll[j * 2], lat1 = ring.ll[j * 2 + 1]
+          const [x0, y0] = projectFlat(lon0, lat0, centerLat, centerLon, fitScale)
+          const [x1, y1] = projectFlat(lon1, lat1, centerLat, centerLon, fitScale)
           const xi = mx - cx0, yi = my - cy0
           const intersect = ((y0 > yi) !== (y1 > yi)) &&
             (xi < ((x1 - x0) * (yi - y0)) / (y1 - y0 + 1e-9) + x0)

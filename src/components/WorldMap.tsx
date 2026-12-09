@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import type { User } from '../types'
 import { IconClose } from '../icons'
 import { WORLD_COUNTRY_PATHS } from '../data/worldMapPaths'
-import GlobeCanvas, { type GlobeProvince, type GlobeHub } from './GlobeCanvas'
+import GlobeCanvas, { type GlobeProvince, type GlobeHub, type CooperationBase } from './GlobeCanvas'
 import { COUNTRY_PROVINCES } from '../data/countryProvinces'
 import './WorldMap.css'
 
@@ -37,6 +37,7 @@ interface Country {
   labelAnchor?: 'start' | 'middle' | 'end'
   /** 国家过小或区域拥挤时只显示节点，不显示名称标签 */
   hideLabel?: boolean
+  intro?: string
   enterprises: Enterprise[]
 }
 
@@ -138,6 +139,7 @@ const COUNTRIES: Country[] = [
   {
     id: 'cn', mapName: 'China', name: '中国', nameEn: 'China', flag: '🇨🇳',
     lat: 35.0, lon: 105.0, labelX: 814, labelY: 124,
+    intro: '中国是世界第二大经济体、制造业第一大国。500多种主要工业品产量居全球第一，新能源汽车、光伏、储能、高铁、特高压等新质生产力领域技术全球领先。总部位于中国的中德职业教育产教融合联盟（SGAEE）与德国50家发起单位共建双元制职教体系。',
     enterprises: [
       { name: '比亚迪', nameEn: 'BYD', category: '汽车', desc: '全球新能源汽车销量冠军，掌握电池、电机、电控与车规级半导体全产业链，旗下仰望、方程豹等品牌覆盖全价位段。', website: 'https://www.bydglobal.com' },
       { name: '三一重工', nameEn: 'SANY', category: '机械', desc: '全球工程机械前三强，挖掘机销量全球第一，混凝土机械世界领先，正在推进电动化与无人化施工。', website: 'https://www.sanyglobal.com' },
@@ -175,6 +177,7 @@ const COUNTRIES: Country[] = [
   {
     id: 'jp', mapName: 'Japan', name: '日本', nameEn: 'Japan', flag: '🇯🇵',
     lat: 36.2, lon: 138.3, labelX: 897, labelY: 139,
+    intro: '日本是全球第三大经济体，精密制造、汽车工业、工业机器人与半导体材料处于世界领先地位。丰田、本田、发那科、索尼、日立等品牌代表日本制造的全球竞争力。',
     enterprises: [
       { name: '丰田', nameEn: 'Toyota', category: '汽车', desc: '全球销量第一的汽车集团，混动技术开创者，Mirai氢燃料电池车与固态电池研发处于行业前沿。', website: 'https://global.toyota' },
       { name: '三菱重工', nameEn: 'Mitsubishi Heavy Industries', category: '机械', desc: '日本最大综合重工集团，业务覆盖航空发动机、燃气轮机、火箭发射系统与核电设备。', website: 'https://www.mhi.com' },
@@ -188,6 +191,7 @@ const COUNTRIES: Country[] = [
   {
     id: 'kr', mapName: 'South Korea', name: '韩国', nameEn: 'South Korea', flag: '🇰🇷',
     lat: 36.5, lon: 127.9, labelX: 864, labelY: 158, labelAnchor: 'start',
+    intro: '韩国是全球第十大经济体，三星电子、SK海力士在存储芯片与晶圆代工领域世界领先；现代起亚集团是全球销量前三的汽车集团，K-POP、美妆与流行文化全球输出。',
     enterprises: [
       { name: '现代汽车', nameEn: 'Hyundai Motor Group', category: '汽车', desc: '全球销量前三的汽车集团，E-GMP纯电平台与氢燃料电池车NEXO技术领先，旗下含起亚与捷尼赛思。', website: 'https://www.hyundai.com' },
       { name: '三星电子', nameEn: 'Samsung Electronics', category: '计算机', desc: '全球存储芯片市占率第一，晶圆代工全球第二，Galaxy手机与先进制程半导体双轮驱动。', website: 'https://www.samsung.com' },
@@ -200,6 +204,7 @@ const COUNTRIES: Country[] = [
   {
     id: 'sg', mapName: 'Singapore', name: '新加坡', nameEn: 'Singapore', flag: '🇸🇬',
     lat: 1.35, lon: 103.8, labelX: 792, labelY: 264,
+    intro: '新加坡是东南亚唯一的发达国家，金融、航运、半导体制造与生物制药全球领先。',
     enterprises: [
       { name: '新科工程', nameEn: 'ST Engineering', category: '机械', desc: '亚洲最大防务与工程集团之一，业务覆盖航空航天MRO、智慧城市系统与船舶修造。', website: 'https://www.stengg.com' },
       { name: '伟创力', nameEn: 'Flex', category: '电气', desc: '全球第三大电子制造服务商，为汽车、医疗与云计算行业提供设计制造一体化服务。', website: 'https://www.flex.com' },
@@ -212,6 +217,7 @@ const COUNTRIES: Country[] = [
   {
     id: 'in', mapName: 'India', name: '印度', nameEn: 'India', flag: '🇮🇳',
     lat: 22.5, lon: 78.9, labelX: 719, labelY: 158,
+    intro: '印度是全球第五大经济体、增长最快的主要经济体。IT服务业（塔塔、Infosys）全球规模最大之一，生物制药、汽车制造（塔塔、马恒达）与航天技术快速崛起。',
     enterprises: [
       { name: '塔塔汽车', nameEn: 'Tata Motors', category: '汽车', desc: '印度最大商用车制造商，旗下拥有捷豹路虎，本土电动车市占率超70%，Nexon EV引领印度电动化。', website: 'https://www.tatamotors.com' },
       { name: '马恒达', nameEn: 'Mahindra & Mahindra', category: '汽车', desc: '印度SUV与拖拉机制造龙头，拖拉机销量全球第一，电动SUV与Formula E车队展示技术实力。', website: 'https://www.mahindra.com' },
@@ -224,6 +230,7 @@ const COUNTRIES: Country[] = [
   {
     id: 'de', mapName: 'Germany', name: '德国', nameEn: 'Germany', flag: '🇩🇪',
     lat: 51.2, lon: 10.4, labelX: 546, labelY: 100, labelAnchor: 'start',
+    intro: '德国是欧洲最大经济体、全球第四大经济体。汽车（宝马、奔驰、大众、保时捷）、机械（博世、西门子、蒂森克虏伯）、化学（巴斯夫）三大支柱产业世界领先。中德职业教育产教融合联盟（SGAEE）2019年在德国成立，德方发起50家（含KUKA、博世力士乐、联邦手工业总会等）。',
     enterprises: [
       { name: '大众集团', nameEn: 'Volkswagen Group', category: '汽车', desc: '欧洲最大汽车集团，旗下大众、奥迪、保时捷等12大品牌，MEB平台与PowerCo电池工厂驱动电动转型。', website: 'https://www.volkswagenag.com' },
       { name: '梅赛德斯-奔驰', nameEn: 'Mercedes-Benz', category: '汽车', desc: '汽车发明者，豪华轿车标杆，MB.OS操作系统与L3级Drive Pilot自动驾驶率先量产落地。', website: 'https://www.mercedes-benz.com' },
@@ -238,6 +245,7 @@ const COUNTRIES: Country[] = [
   {
     id: 'fr', mapName: 'France', name: '法国', nameEn: 'France', flag: '🇫🇷',
     lat: 46.6, lon: 2.4, labelX: 498, labelY: 121, labelAnchor: 'end',
+    intro: '法国是欧洲第二大经济体、全球第七大经济体。航空航天（空客、赛峰）、奢侈品（LVMH、爱马仕）、核能与农业食品产业世界领先，米其林、雷诺、标致-雪铁龙是工业核心。',
     enterprises: [
       { name: '雷诺集团', nameEn: 'Renault Group', category: '汽车', desc: '欧洲电动车先行者，Megane E-Tech与Ampere纯电子公司引领转型，与日产三菱联盟共享技术平台。', website: 'https://www.renaultgroup.com' },
       { name: '空客', nameEn: 'Airbus', category: '机械', desc: '全球最大商用飞机制造商，A320neo系列订单破万架，正研发ZEROe氢能零排放客机。', website: 'https://www.airbus.com' },
@@ -251,6 +259,7 @@ const COUNTRIES: Country[] = [
   {
     id: 'uk', mapName: 'United Kingdom', name: '英国', nameEn: 'United Kingdom', flag: '🇬🇧',
     lat: 52.5, lon: -1.5, labelX: 487, labelY: 96, labelAnchor: 'end',
+    intro: '英国是欧洲第三大经济体、全球第六大经济体。金融（汇丰、巴克莱）、能源石油（BP）、航空发动机（罗尔斯-罗伊斯）、奢侈品（Burberry）和教育产业世界领先，伦敦是全球金融中心。',
     enterprises: [
       { name: '捷豹路虎', nameEn: 'Jaguar Land Rover', category: '汽车', desc: '英国最大汽车制造商，揽胜与卫士系列豪华SUV全球热销，2025年起捷豹转型纯电超豪华品牌。', website: 'https://www.jaguarlandrover.com' },
       { name: '罗尔斯·罗伊斯', nameEn: 'Rolls-Royce', category: '机械', desc: '全球航空发动机三巨头，遄达系列驱动空客A350，小型模块化核反应堆技术英国国家战略核心。', website: 'https://www.rolls-royce.com' },
@@ -287,6 +296,7 @@ const COUNTRIES: Country[] = [
   {
     id: 'it', mapName: 'Italy', name: '意大利', nameEn: 'Italy', flag: '🇮🇹',
     lat: 42.8, lon: 12.8, labelX: 546, labelY: 141, labelAnchor: 'start',
+    intro: '意大利是欧洲第四大经济体。设计、时尚、食品制造与工业机械全球闻名，法拉利、兰博基尼、玛莎拉蒂等超跑品牌诞生于意大利，法拉利总部马拉内罗是世界跑车圣地。',
     enterprises: [
       { name: '法拉利', nameEn: 'Ferrari', category: '汽车', desc: '超跑与F1传奇品牌，SF90混动超跑技术下放，Purosangue SUV创品牌销量纪录，单车利润全球最高。', website: 'https://www.ferrari.com' },
       { name: '兰博基尼', nameEn: 'Lamborghini', category: '汽车', desc: '大众旗下超跑品牌，Revuelto V12混动旗舰订单排至数年后，2028年将推首款纯电车型。', website: 'https://www.lamborghini.com' },
@@ -299,6 +309,7 @@ const COUNTRIES: Country[] = [
   {
     id: 'es', mapName: 'Spain', name: '西班牙', nameEn: 'Spain', flag: '🇪🇸',
     lat: 40.3, lon: -3.6, labelX: 489, labelY: 154,
+    intro: '西班牙是欧洲第五大经济体。汽车工业（西雅特、伊比利亚日产）、风力发电全球领先，旅游与农业食品（橄榄油、红酒）是支柱产业。',
     enterprises: [
       { name: '西雅特/CUPRA', nameEn: 'SEAT & CUPRA', category: '汽车', desc: '大众集团西班牙品牌，CUPRA高性能电动子品牌增长迅猛，巴塞罗那工厂转型电动车中心。', website: 'https://www.cupraofficial.com' },
       { name: 'ACS集团', nameEn: 'ACS Group', category: '机械', desc: '全球最大工程建设集团之一，控股德国Hochtief，承建全球高铁、机场与能源基础设施。', website: 'https://www.grupoacs.com' },
@@ -323,6 +334,7 @@ const COUNTRIES: Country[] = [
   {
     id: 'us', mapName: 'United States of America', name: '美国', nameEn: 'USA', flag: '🇺🇸',
     lat: 39.5, lon: -98.0, labelX: 228, labelY: 128,
+    intro: '美国是世界第一大经济体，硅谷集聚全球顶尖科技公司（苹果、谷歌、英伟达、微软、亚马逊），拥有特斯拉、福特、通用等汽车巨头，波音与洛克希德·马丁主导全球航空航天。',
     enterprises: [
       { name: '特斯拉', nameEn: 'Tesla', category: '汽车', desc: '全球电动车与储能标杆，4680电池、一体化压铸与FSD自动驾驶引领行业，Optimus人形机器人量产在即。', website: 'https://www.tesla.com' },
       { name: '波音', nameEn: 'Boeing', category: '机械', desc: '全球最大航空航天公司之一，737/787客机与航天防务业务并重，正加速恢复质量体系与产能。', website: 'https://www.boeing.com' },
@@ -337,6 +349,7 @@ const COUNTRIES: Country[] = [
   {
     id: 'ca', mapName: 'Canada', name: '加拿大', nameEn: 'Canada', flag: '🇨🇦',
     lat: 56.0, lon: -106.0, labelX: 206, labelY: 82,
+    intro: '加拿大是全球面积第二大国家，石油（油砂储量世界第三）、天然气、矿产与农业出口大国。航空航天（庞巴迪）、AI研究与清洁能源技术世界领先。',
     enterprises: [
       { name: '麦格纳', nameEn: 'Magna International', category: '汽车', desc: '全球第三大汽车零部件供应商，整车代工能力业内独有，为奔驰G级、捷豹I-PACE代工整车。', website: 'https://www.magna.com' },
       { name: '庞巴迪', nameEn: 'Bombardier', category: '机械', desc: '全球公务机制造龙头，Global 7500航程创纪录，专注高端公务航空市场。', website: 'https://bombardier.com' },
@@ -349,6 +362,7 @@ const COUNTRIES: Country[] = [
   {
     id: 'mx', mapName: 'Mexico', name: '墨西哥', nameEn: 'Mexico', flag: '🇲🇽',
     lat: 23.6, lon: -102.5, labelX: 215, labelY: 200,
+    intro: '墨西哥是北美自由贸易协定成员国、全球第六大汽车制造国。雷诺、大众、丰田、本田等在墨设厂，汽车产业占制造业GDP的20%以上。',
     enterprises: [
       { name: '西麦斯', nameEn: 'CEMEX', category: '机械', desc: '全球第三大水泥建材集团，低碳混凝土与再生骨料技术领先，业务遍及50多个国家的基建市场。', website: 'https://www.cemex.com' },
       { name: '墨西哥集团', nameEn: 'Grupo México', category: '机械', desc: '全球最大铜生产商之一，铜矿开采、铁路运输与基础设施三大板块，掌控秘鲁与墨西哥核心铜矿。', website: 'https://www.gmexico.com' },
@@ -361,6 +375,7 @@ const COUNTRIES: Country[] = [
   {
     id: 'br', mapName: 'Brazil', name: '巴西', nameEn: 'Brazil', flag: '🇧🇷',
     lat: -10.8, lon: -52.9, labelX: 358, labelY: 302,
+    intro: '巴西是南美洲最大经济体、全球第九大经济体。农业（大豆、牛肉、咖啡）出口量世界第一，淡水河谷是全球最大铁矿石生产商。',
     enterprises: [
       { name: '巴西航空工业', nameEn: 'Embraer', category: '机械', desc: '全球第三大飞机制造商，E2系列支线客机热销，Eve电动垂直起降飞行器领跑城市空中交通。', website: 'https://embraer.com' },
       { name: '淡水河谷', nameEn: 'Vale', category: '机械', desc: '全球最大铁矿石与镍生产商，为电动车电池供应关键镍材，无人驾驶矿卡与绿色压块技术降碳。', website: 'https://vale.com' },
@@ -373,6 +388,7 @@ const COUNTRIES: Country[] = [
   {
     id: 'ae', mapName: 'United Arab Emirates', name: '阿联酋', nameEn: 'UAE', flag: '🇦🇪',
     lat: 24.4, lon: 54.4, labelX: 653, labelY: 198,
+    intro: '阿联酋是波斯湾最重要的能源出口国，石油与天然气出口支撑经济，迪拜是中东金融、航运与旅游中心。',
     enterprises: [
       { name: 'ADNOC', nameEn: 'ADNOC', category: '电气', desc: '阿布扎比国家石油公司，全球最低碳强度原油生产商，投资1500亿美元扩产并布局氢能与CCUS。', website: 'https://www.adnoc.ae' },
       { name: 'DP World', nameEn: 'DP World', category: '机械', desc: '全球第四大港口运营商，杰贝阿里港中东最大，自动化码头与智能物流平台覆盖78个国家。', website: 'https://www.dpworld.com' },
@@ -524,6 +540,7 @@ const COUNTRIES: Country[] = [
   {
     id: 'ru', mapName: 'Russia', name: '俄罗斯', nameEn: 'Russia', flag: '🇷🇺',
     lat: 58.0, lon: 40.0, labelX: 630, labelY: 82, labelAnchor: 'start',
+    intro: '俄罗斯是全球面积最大的国家、全球石油出口第二。能源（俄罗斯石油、俄罗斯天然气工业股份）是经济支柱。',
     enterprises: [
       { name: '俄罗斯国家原子能', nameEn: 'Rosatom', category: '电气', desc: '全球核电建设订单最多，VVER技术与小型模块化反应堆出口领先。', website: 'https://www.rosatom.ru' },
       { name: 'Rostec', nameEn: 'Rostec', category: '机械', desc: '俄罗斯最大工业与防务集团，航空发动机、直升机与电子战装备整合平台。', website: 'https://rostec.ru' },
@@ -694,6 +711,7 @@ const COUNTRIES: Country[] = [
   {
     id: 'au', mapName: 'Australia', name: '澳大利亚', nameEn: 'Australia', flag: '🇦🇺',
     lat: -25.0, lon: 133.0, labelX: 884, labelY: 333, labelAnchor: 'start',
+    intro: '澳大利亚是全球矿产资源最丰富的国家之一，铁矿石、煤炭、液化天然气出口量世界领先。必和必拓、力拓等矿业巨头总部所在地。',
     enterprises: [
       { name: '必和必拓', nameEn: 'BHP', category: '机械', desc: '全球最大矿业集团，铁矿石、铜与煤炭资产，无人矿卡车队规模领先。', website: 'https://www.bhp.com' },
       { name: '力拓', nameEn: 'Rio Tinto', category: '机械', desc: '全球矿业巨头，铁矿石与铝、铜业务，自动驾驶运输与绿钢项目推进。', website: 'https://www.riotinto.com' },
@@ -1622,6 +1640,11 @@ export default function WorldMap({ onClose, users }: WorldMapProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [hoverProvince, setHoverProvince] = useState<GlobeProvince | null>(null)
   const [hubClicked, setHubClicked] = useState<GlobeHub | null>(null)
+  const [baseClicked, setBaseClicked] = useState<{
+    id: string; name: string; type: string; photoUrl: string; photos?: string[]; desc: string;
+    established?: string; partner?: string; provinceName: string; provinceId: string;
+  } | null>(null)
+  const [basePhotoIdx, setBasePhotoIdx] = useState(0)
   const [leftCollapsed, setLeftCollapsed] = useState(false)
 
   const handleSelect = (id: string) => {
@@ -1645,11 +1668,29 @@ export default function WorldMap({ onClose, users }: WorldMapProps) {
   )
 
   // Group enterprises by category for the detail panel
+  // 合并 COUNTRIES.enterprises（原有分类企业）+ countryProvinces hubs（新增龙头企业+位置）
   const grouped = useMemo(() => {
     if (!selected) return [] as { category: EnterpriseCategory; items: Enterprise[] }[]
+    // 1. 原 COUNTRIES.enterprises
+    const origEnterprises: Enterprise[] = selected.enterprises.map(e => ({ ...e }))
+    // 2. 合并 countryProvinces hubs → Enterprise（推断 category + 带省份位置）
+    const hubs = COUNTRY_PROVINCES[selected.id] ?? []
+    const hubEnterprises: Enterprise[] = hubs.flatMap(p =>
+      (p.hubs ?? []).map(h => {
+        const [, , name, hq] = h
+        // 按企业名关键词推断 category，避免全部混在一起
+        let cat: EnterpriseCategory = '机械'
+        if (/汽车|auto|car|特斯拉|Tesla|宝马|奔驰|大众|长城|比亚迪|红旗/i.test(name + hq)) cat = '汽车'
+        else if (/ai|人工智能|intel|nvidia|海思|华为|具身智能|半导体/i.test(name + hq)) cat = 'AI'
+        else if (/计算机|computer|微软|apple|google|google|ibm|meta|amazon/i.test(name + hq)) cat = '计算机'
+        else if (/电气|electric|siemens|ge|hitachi|lenovo|美的|格力|特变/i.test(name + hq)) cat = '电气'
+        return { name, nameEn: name, desc: '', hq, category: cat, country: selected.id, province: p.id, website: h[5] ?? '' }
+      })
+    )
+    const all = [...origEnterprises, ...hubEnterprises]
     return CATEGORY_ORDER.map(category => ({
       category,
-      items: selected.enterprises.filter(e => e.category === category),
+      items: all.filter(e => e.category === category),
     })).filter(g => g.items.length > 0)
   }, [selected])
 
@@ -1686,12 +1727,6 @@ export default function WorldMap({ onClose, users }: WorldMapProps) {
           {/* ── 左侧独立面板：龙头企业集群 + 省份卡片（expanded 时显示） ── */}
           {expandedId && COUNTRY_PROVINCES[expandedId] && (() => {
             const provList = COUNTRY_PROVINCES[expandedId]
-            const totalHubs = provList.reduce((s, p) => s + p.hubs.length, 0)
-            // 只显示 hover 的省；没 hover 时显示全部
-            const focusList = hoverProvince
-              ? provList.filter(p => p.id === hoverProvince.id)
-              : provList
-            const focusTotal = focusList.reduce((s, p) => s + p.hubs.length, 0)
             return (
               <aside className={`wm-left-panel ${leftCollapsed ? 'wm-left-collapsed' : ''}`}>
                 {/* 折叠/展开 toggle 按钮（在右侧边缘） */}
@@ -1703,52 +1738,88 @@ export default function WorldMap({ onClose, users }: WorldMapProps) {
                   {leftCollapsed ? '»' : '«'}
                 </button>
                 <div className="wm-left-inner">
-                {/* 龙头企业集群 */}
-                <div className="wm-hubs-section">
-                  <div className="wm-hubs-head">
-                    <span className="wm-hubs-icon">◆</span>
-                    <span className="wm-hubs-label">龙头企业集群</span>
-                    {hoverProvince ? (
-                      <span className="wm-hubs-total">{hoverProvince.name} · {focusTotal}家</span>
-                    ) : (
-                      <span className="wm-hubs-total">{provList.length}省 · {totalHubs}家</span>
-                    )}
-                  </div>
-                  {!hoverProvince && (
-                    <div className="wm-hubs-hint">鼠标悬停地图上的省份查看该省龙头企业</div>
-                  )}
-                  <div className="wm-hubs-scroll">
-                    {focusList.map(prov => (
-                      <div key={prov.id} className="wm-prov-block">
-                        <div className="wm-prov-head">
-                          <span className="wm-prov-name">{prov.name}</span>
-                          <span className="wm-prov-num">{prov.hubs.length}</span>
+                {/* 介绍卡：hover 省优先，否则国家介绍，再否则第一个有 intro 的省 */}
+                {(() => {
+                  // hover 到具体省：显示该省介绍
+                  if (hoverProvince?.intro) {
+                    return (
+                      <div className="wm-prov-intro-section">
+                        <div className="wm-prov-intro-head">
+                          <span className="wm-prov-intro-icon">◆</span>
+                          <span className="wm-prov-intro-title">{hoverProvince.name}</span>
                         </div>
-                        <div className="wm-prov-hubs">
-                          {prov.hubs.map(([_lon, _lat, co, hq, _d], i) => (
+                        <p className="wm-prov-intro-text">{hoverProvince.intro}</p>
+                      </div>
+                    )
+                  }
+                  // 没 hover 到省：优先显示国家整体介绍
+                  const c = selected ?? COUNTRIES.find(cc => cc.id === expandedId)
+                  if (c?.intro) {
+                    return (
+                      <div className="wm-prov-intro-section wm-country-intro-section">
+                        <div className="wm-prov-intro-head">
+                          <span className="wm-prov-intro-icon">{c.flag}</span>
+                          <span className="wm-prov-intro-title">{c.name} · 国家概览</span>
+                        </div>
+                        <p className="wm-prov-intro-text">{c.intro}</p>
+                      </div>
+                    )
+                  }
+                  // fallback：第一个有 intro 的省
+                  const firstProvIntro = provList.find(p => p.intro)
+                  if (firstProvIntro) {
+                    return (
+                      <div className="wm-prov-intro-section">
+                        <div className="wm-prov-intro-head">
+                          <span className="wm-prov-intro-icon">◆</span>
+                          <span className="wm-prov-intro-title">{firstProvIntro.name}</span>
+                        </div>
+                        <p className="wm-prov-intro-text">{firstProvIntro.intro}</p>
+                      </div>
+                    )
+                  }
+                  return null
+                })()}
+                {/* 中德合作基地列表（展开时显示） */}
+                {(() => {
+                  // 收集所有省的 bases，每个 base 带上所属省名
+                  const allBases = provList.flatMap(p =>
+                    (p.bases ?? []).map((b: CooperationBase) => ({ ...b, provinceName: p.name, provinceId: p.id }))
+                  )
+                  if (allBases.length === 0) return null
+                  const showBases = hoverProvince
+                    ? allBases.filter(b => b.provinceId === hoverProvince.id)
+                    : allBases
+                  return (
+                    <>
+                      <div className="wm-bases-section">
+                        <div className="wm-bases-head">
+                          <span className="wm-bases-icon">⚙</span>
+                          <span className="wm-bases-label">中德合作基地</span>
+                          <span className="wm-bases-total">{showBases.length}个</span>
+                        </div>
+                        {!hoverProvince && (
+                          <div className="wm-bases-hint">鼠标悬停省份查看该省基地</div>
+                        )}
+                        <div className="wm-bases-scroll">
+                          {showBases.map(b => (
                             <button
-                              key={i}
-                              className={`wm-hub-item ${hubClicked?.name === co && hubClicked?.provinceId === prov.id ? 'wm-hub-item-active' : ''}`}
-                              onClick={() => {
-                                setHubClicked({
-                                  lon: _lon, lat: _lat, name: co, hq, desc: _d,
-                                  provinceId: prov.id, provinceName: prov.name,
-                                })
-                              }}
+                              key={b.id}
+                              className="wm-base-item"
+                              onClick={() => { setBaseClicked(b); setBasePhotoIdx(0); }}
                             >
-                              <span className="wm-hub-item-dot" />
-                              <span className="wm-hub-item-name">{co}</span>
-                              <span className="wm-hub-item-hq">@ {hq}</span>
+                              <span className="wm-base-item-dot" />
+                              <span className="wm-base-item-name">{b.name}</span>
+                              <span className="wm-base-item-type">
+                                {b.type} · @ {b.provinceName}
+                              </span>
                             </button>
                           ))}
-                          {prov.hubs.length === 0 && (
-                            <div className="wm-hub-empty">暂无数据</div>
-                          )}
                         </div>
                       </div>
-                    ))}
-                  </div>
-                </div>
+                    </>
+                  )
+                })()}
                 </div>{/* wm-left-inner */}
               </aside>
             )
@@ -1793,6 +1864,80 @@ export default function WorldMap({ onClose, users }: WorldMapProps) {
                   </div>
                   <div className="wm-hub-coord">
                     坐标 {hubClicked.lon.toFixed(3)}°E, {hubClicked.lat.toFixed(3)}°N
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 基地详情弹层（HUD 赛博全息风 —— 地图上层全屏居中） */}
+            {baseClicked && (
+              <div className="wm-hub-modal" onClick={() => setBaseClicked(null)}>
+                <div className="wm-hub-card wm-base-card" onClick={e => e.stopPropagation()}>
+                  <span className="wm-corners" />
+                  <div className="wm-base-hud-header">
+                    <span className="wm-hud-arrow">▶</span>
+                    <span className="wm-hud-label">BASE LOG.INFO :: {baseClicked.name.toUpperCase().slice(0, 24)}</span>
+                    <span className="wm-hud-spacer" />
+                    <span className="wm-hud-online">● ONLINE</span>
+                    <button className="wm-hub-close wm-hud-close" onClick={() => setBaseClicked(null)}>✕</button>
+                  </div>
+                  {/* 基地照片（多图轮播） */}
+                  {(() => {
+                    const ps = (baseClicked.photos && baseClicked.photos.length > 0)
+                      ? baseClicked.photos
+                      : (baseClicked.photoUrl ? [baseClicked.photoUrl] : [])
+                    if (ps.length === 0) {
+                      return <div className="wm-base-photo" data-placeholder="◈" />
+                    }
+                    const idx = basePhotoIdx % ps.length
+                    return (
+                      <>
+                        <img className="wm-base-photo" src={ps[idx]} alt="" onError={(e) => { const t = e.currentTarget; if (!t.dataset.fallback) { t.dataset.fallback = '1'; t.style.display = 'none'; const parent = t.parentElement; if (parent) { const placeholder = document.createElement('div'); placeholder.className = 'wm-base-photo'; parent.appendChild(placeholder); } } }} />
+                        {ps.length > 1 && (
+                          <>
+                            <button className="wm-base-photo-prev" onClick={(e) => { e.stopPropagation(); setBasePhotoIdx(i => (i - 1 + ps.length) % ps.length) }}>‹</button>
+                            <button className="wm-base-photo-next" onClick={(e) => { e.stopPropagation(); setBasePhotoIdx(i => (i + 1) % ps.length) }}>›</button>
+                            <div className="wm-base-photo-dots">
+                              {ps.map((_, k) => (
+                                <span key={k} className={'wm-base-photo-dot' + (k === idx ? ' active' : '')}
+                                  onClick={(e) => { e.stopPropagation(); setBasePhotoIdx(k) }} />
+                              ))}
+                            </div>
+                          </>
+                        )}
+                      </>
+                    )
+                  })()}
+                  <div className="wm-base-facts">
+                    <div className="wm-base-fact">
+                      <span className="wm-base-fact-label">TYPE</span>
+                      <span className="wm-base-fact-value">: {baseClicked.type}</span>
+                    </div>
+                    <div className="wm-base-fact">
+                      <span className="wm-base-fact-label">NODE</span>
+                      <span className="wm-base-fact-value">: {baseClicked.provinceName}</span>
+                    </div>
+                    {baseClicked.established && (
+                      <div className="wm-base-fact">
+                        <span className="wm-base-fact-label">EST</span>
+                        <span className="wm-base-fact-value">: {baseClicked.established}</span>
+                      </div>
+                    )}
+                    {baseClicked.partner && (
+                      <div className="wm-base-fact">
+                        <span className="wm-base-fact-label">PARTNER</span>
+                        <span className="wm-base-fact-value">: {baseClicked.partner}</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="wm-base-briefing-label">// BRIEFING</div>
+                  <p className="wm-hub-card-desc wm-base-desc">{baseClicked.desc}</p>
+                  <div className="wm-base-footer">
+                    <span>SYS NOMINAL</span>
+                    <span>·</span>
+                    <span>LINK SECURE</span>
+                    <span>·</span>
+                    <span>NODE {(baseClicked.provinceName.slice(0, 2)).toUpperCase()}-{(baseClicked.name.slice(0, 2)).toUpperCase()}</span>
                   </div>
                 </div>
               </div>

@@ -432,9 +432,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 10, 5, 0.55);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(0, 10, 5, 0.65);
+  backdrop-filter: blur(8px) saturate(140%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
   animation: hubFadeIn 0.18s ease;
 }
 @keyframes hubFadeIn {
@@ -446,11 +446,27 @@
   min-width: 380px;
   max-width: 520px;
   padding: 26px 30px 22px;
-  background: linear-gradient(160deg, rgba(12, 38, 25, 0.96), rgba(8, 24, 18, 0.98));
-  border: 1px solid rgba(80, 220, 140, 0.45);
+  /* 三层渐变 —— 有纵深 */
+  background: linear-gradient(160deg, #12261af5 0%, #081812f8 55%, #050c0af5 100%);
+  border: 1px solid rgba(80, 220, 160, 0.7);
   border-radius: 16px;
-  box-shadow: 0 0 48px rgba(50, 200, 120, 0.25), 0 12px 40px rgba(0, 0, 0, 0.5);
   color: rgba(220, 255, 235, 0.96);
+  /* 6 层阴影 —— 外光晕 + 投影 + 顶部 brass 金高光 + 内圈描边 + 底部暗角 + 左侧内阴影 */
+  box-shadow:
+    /* 1) 外发光晕（赛博绿）*/
+    0 0 0 1px rgba(80, 220, 160, 0.25),
+    0 0 48px rgba(80, 220, 160, 0.3),
+    0 0 80px rgba(80, 220, 160, 0.15),
+    /* 2) 主体投影 */
+    0 16px 48px rgba(0, 0, 0, 0.8),
+    /* 3) 顶部 brass 金高光线（玻璃反光感）*/
+    inset 0 1px 0 rgba(226, 193, 120, 0.5),
+    /* 4) 内圈亮描边 */
+    inset 0 0 0 1px rgba(80, 220, 160, 0.35),
+    /* 5) 底部暗角（纵深）*/
+    inset 0 -32px 64px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
   animation: hubPop 0.22s cubic-bezier(0.2, 0.8, 0.3, 1.1);
 }
 @keyframes hubPop {
@@ -464,17 +480,23 @@
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  border: 1px solid rgba(120, 230, 170, 0.4);
-  background: rgba(10, 30, 20, 0.6);
-  color: rgba(180, 240, 205, 0.9);
+  border: 1px solid rgba(80, 220, 160, 0.6);
+  background: linear-gradient(145deg, rgba(16, 40, 28, 0.7) 0%, rgba(8, 20, 14, 0.6) 100%);
+  color: rgba(180, 240, 205, 0.95);
   cursor: pointer;
   font-size: 14px;
   line-height: 1;
   transition: all 0.15s;
+  box-shadow:
+    inset 0 1px 0 rgba(226, 193, 120, 0.35),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.4);
 }
 .wm-hub-close:hover {
-  background: rgba(50, 180, 100, 0.3);
-  border-color: rgba(150, 255, 190, 0.8);
+  background: linear-gradient(145deg, rgba(40, 100, 70, 0.8) 0%, rgba(16, 40, 28, 0.7) 100%);
+  border-color: rgba(226, 193, 120, 0.85);
+  box-shadow:
+    0 0 12px rgba(226, 193, 120, 0.25),
+    inset 0 1px 0 rgba(226, 193, 120, 0.5);
 }
 .wm-hub-title {
   display: flex;
@@ -483,14 +505,16 @@
   font-size: 20px;
   font-weight: 700;
   letter-spacing: 0.5px;
-  text-shadow: 0 0 12px rgba(80, 240, 150, 0.5);
+  text-shadow: 0 0 12px rgba(80, 240, 150, 0.6);
 }
 .wm-hub-dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background: rgba(180, 255, 210, 1);
-  box-shadow: 0 0 12px rgba(80, 240, 150, 0.9);
+  box-shadow:
+    0 0 12px rgba(80, 240, 150, 1),
+    0 0 20px rgba(80, 240, 150, 0.5);
   flex-shrink: 0;
 }
 .wm-hub-meta {
@@ -501,16 +525,20 @@
 }
 .wm-hub-tag {
   font-size: 12px;
-  color: rgba(160, 230, 190, 0.85);
-  padding: 3px 10px;
-  background: rgba(40, 120, 75, 0.25);
-  border: 1px solid rgba(90, 200, 140, 0.3);
+  color: rgba(160, 230, 190, 0.95);
+  padding: 4px 12px;
+  background: linear-gradient(145deg, rgba(30, 80, 55, 0.45) 0%, rgba(12, 40, 28, 0.4) 100%);
+  border: 1px solid rgba(90, 220, 150, 0.5);
   border-radius: 6px;
+  box-shadow:
+    inset 0 1px 0 rgba(226, 193, 120, 0.2),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.3);
 }
 .wm-hub-divider {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(100, 220, 150, 0.4), transparent);
+  background: linear-gradient(90deg, transparent, rgba(100, 220, 150, 0.6), transparent);
   margin: 16px 0 12px;
+  box-shadow: 0 0 8px rgba(100, 220, 150, 0.35);
 }
 .wm-hub-desc {
   font-size: 13.5px;
@@ -523,15 +551,577 @@
 }
 .wm-hub-desc::-webkit-scrollbar { width: 4px; }
 .wm-hub-desc::-webkit-scrollbar-thumb {
-  background: rgba(100, 200, 140, 0.4);
+  background: rgba(100, 220, 150, 0.55);
   border-radius: 2px;
 }
 .wm-hub-coord {
-  margin-top: 14px;
   font-size: 10.5px;
-  color: rgba(120, 180, 160, 0.55);
+  color: rgba(120, 180, 160, 0.65);
   font-family: 'JetBrains Mono', Consolas, monospace;
   letter-spacing: 0.5px;
+}
+.wm-hub-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+.wm-hub-website {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: rgba(226, 193, 120, 0.95);
+  background: linear-gradient(145deg, rgba(40, 70, 50, 0.6) 0%, rgba(16, 30, 22, 0.5) 100%);
+  border: 1px solid rgba(226, 193, 120, 0.55);
+  border-radius: 6px;
+  padding: 5px 12px;
+  text-decoration: none;
+  transition: all 140ms ease;
+  box-shadow:
+    inset 0 1px 0 rgba(226, 193, 120, 0.25),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+.wm-hub-website:hover {
+  color: #fff6d8;
+  border-color: rgba(226, 193, 120, 0.9);
+  box-shadow:
+    0 0 12px rgba(226, 193, 120, 0.25),
+    inset 0 1px 0 rgba(226, 193, 120, 0.4);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   合作基地弹层 —— 赛博全息 HUD 风格（参考图1 SAT LOG.INFO）
+   ═══════════════════════════════════════════════════════════ */
+
+/* 基地弹层容器：切角 + 网格背景 + 扫描线动画 */
+.wm-base-card {
+  min-width: 520px !important;
+  max-width: 600px !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  border-radius: 0 !important;
+  /* 切角：左上/右上切14px，右下切22px */
+  clip-path: polygon(
+    0 14px, 14px 0,
+    calc(100% - 14px) 0, 100% 14px,
+    100% calc(100% - 22px), calc(100% - 22px) 100%,
+    0 100%
+  ) !important;
+  background:
+    /* 细网格层 */
+    linear-gradient(rgba(80, 220, 160, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(80, 220, 160, 0.05) 1px, transparent 1px),
+    /* 深色主底 + 微弱径向光晕 */
+    radial-gradient(ellipse at 50% 0%, rgba(80, 220, 160, 0.08) 0%, transparent 60%),
+    linear-gradient(180deg, #04100a 0%, #020806 50%, #010504 100%) !important;
+  background-size: 24px 24px, 24px 24px, 100% 100%, 100% 100%;
+  /* 霓虹发光边框 */
+  border: 1px solid rgba(80, 220, 160, 0.75) !important;
+  box-shadow:
+    0 0 0 1px rgba(80, 220, 160, 0.3),
+    0 0 24px rgba(80, 220, 160, 0.35),
+    0 0 60px rgba(80, 220, 160, 0.15),
+    0 20px 60px rgba(0, 0, 0, 0.9),
+    inset 0 0 0 1px rgba(80, 220, 160, 0.25),
+    inset 0 1px 0 rgba(226, 193, 120, 0.35),
+    inset 0 -40px 80px rgba(0, 0, 0, 0.65) !important;
+  /* 扫描线叠加 */
+  position: relative;
+}
+
+/* 全局扫描线叠加（只在基地卡上生效） */
+.wm-base-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0px,
+    transparent 2px,
+    rgba(80, 220, 160, 0.035) 2px,
+    rgba(80, 220, 160, 0.035) 3px
+  );
+  animation: hudScan 4s linear infinite;
+  z-index: 3;
+}
+@keyframes hudScan {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 12px; }
+}
+
+/* 四角 L 形 HUD 角标 */
+.wm-corners {
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  z-index: 4;
+}
+.wm-corners::before,
+.wm-corners::after {
+  content: '';
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: rgba(226, 193, 120, 0.9);
+  border-style: solid;
+}
+.wm-corners::before {
+  top: 6px;
+  left: 6px;
+  border-width: 2px 0 0 2px;
+}
+.wm-corners::after {
+  bottom: 24px;
+  right: 24px;
+  border-width: 0 2px 2px 0;
+}
+/* 另外两角（右下角切角附近 + 右上） */
+.wm-base-card > .wm-corners { }
+.wm-corners {
+  /* 再用伪元素补另外两角 —— 用 box-shadow 技巧 */
+}
+/* 补右上 */
+.wm-base-card::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 18px;
+  width: 22px;
+  height: 22px;
+  border-top: 2px solid rgba(226, 193, 120, 0.9);
+  border-right: 2px solid rgba(226, 193, 120, 0.9);
+  pointer-events: none;
+  z-index: 4;
+}
+/* 补左下 */
+.wm-base-modal .wm-base-card > span.wm-corners {
+  position: absolute;
+  inset: -1px;
+}
+.wm-base-modal .wm-base-card > span.wm-corners::before {
+  top: auto; bottom: 6px; left: 6px;
+  border-width: 0 0 2px 2px;
+}
+
+/* ──────────── 顶部 HUD Header ──────────── */
+.wm-base-hud-head {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: linear-gradient(90deg, rgba(80, 220, 160, 0.12), rgba(80, 220, 160, 0.02) 60%, transparent);
+  border-bottom: 1px solid rgba(80, 220, 160, 0.35);
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.wm-hud-arrow {
+  color: rgba(226, 193, 120, 0.95);
+  text-shadow: 0 0 8px rgba(226, 193, 120, 0.6);
+  font-size: 9px;
+}
+.wm-hud-label {
+  color: rgba(80, 220, 160, 0.95);
+  font-weight: 700;
+  text-shadow: 0 0 10px rgba(80, 220, 160, 0.5);
+}
+.wm-hud-sep { color: rgba(80, 220, 160, 0.5); }
+.wm-hud-target {
+  flex: 1;
+  color: rgba(240, 255, 245, 0.98);
+  font-weight: 600;
+  text-shadow: 0 0 8px rgba(80, 220, 160, 0.35);
+  letter-spacing: 0.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wm-hud-status {
+  color: rgba(226, 193, 120, 0.9);
+  font-weight: 600;
+  text-shadow: 0 0 8px rgba(226, 193, 120, 0.5);
+  font-size: 10px;
+  animation: pulseGlow 2s ease-in-out infinite;
+}
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.95; text-shadow: 0 0 8px rgba(226, 193, 120, 0.5); }
+  50% { opacity: 0.65; text-shadow: 0 0 14px rgba(226, 193, 120, 0.8); }
+}
+.wm-hud-close {
+  position: static !important;
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+  background: transparent !important;
+  border: 1px solid rgba(80, 220, 160, 0.5) !important;
+  border-radius: 2px !important;
+  color: rgba(80, 220, 160, 0.85) !important;
+  box-shadow: none !important;
+  padding: 0;
+  transition: all 120ms;
+}
+.wm-hud-close:hover {
+  background: rgba(226, 193, 120, 0.15) !important;
+  border-color: rgba(226, 193, 120, 0.85) !important;
+  color: rgba(226, 193, 120, 1) !important;
+}
+
+/* ──────────── 主图 + 数据列（左右分栏） ──────────── */
+.wm-base-hero {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 0;
+  height: 170px;
+  border-bottom: 1px solid rgba(80, 220, 160, 0.25);
+}
+.wm-base-photo-wrap {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  border-right: 1px solid rgba(80, 220, 160, 0.3);
+  /* 左上角切角 */
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%);
+}
+.wm-base-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: saturate(115%) contrast(110%) hue-rotate(-4deg);
+  /* 无图片时的占位：赛博绿+brass金渐变 + 网格线 */
+  background:
+    linear-gradient(rgba(80, 220, 160, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(80, 220, 160, 0.08) 1px, transparent 1px),
+    radial-gradient(ellipse at 30% 30%, rgba(226, 193, 120, 0.15), transparent 60%),
+    linear-gradient(135deg, #0c2018 0%, #061410 50%, #041008 100%);
+  background-size: 32px 32px, 32px 32px, 100% 100%, 100% 100%;
+  /* 占位装饰：一个大的 "◈" 符号 */
+  position: relative;
+}
+.wm-base-photo::after {
+  content: attr(data-placeholder);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 48px;
+  color: rgba(80, 220, 160, 0.25);
+  text-shadow: 0 0 24px rgba(80, 220, 160, 0.35);
+  pointer-events: none;
+}
+.wm-base-photo[src=""] { display: none; }
+.wm-base-photo[src=""] + .wm-base-photo-overlay { opacity: 0.5; }
+.wm-base-photo-overlay {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.1) 0%, rgba(4, 8, 6, 0.55) 75%, rgba(4, 8, 6, 0.95) 100%),
+    linear-gradient(90deg, transparent 0%, transparent 70%, rgba(4, 8, 6, 0.75) 100%);
+  pointer-events: none;
+}
+.wm-base-scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0,
+    transparent 3px,
+    rgba(80, 220, 160, 0.06) 3px,
+    rgba(80, 220, 160, 0.06) 4px
+  );
+}
+.wm-base-hero-info {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  z-index: 2;
+}
+.wm-base-name-en {
+  font-size: 10px;
+  color: rgba(226, 193, 120, 0.9);
+  letter-spacing: 0.8px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+.wm-base-hero-tag {
+  font-size: 9px;
+  color: rgba(80, 220, 160, 0.95);
+  letter-spacing: 1px;
+  text-shadow: 0 0 6px rgba(80, 220, 160, 0.6);
+  animation: pulseGlow 2.4s ease-in-out infinite;
+}
+
+/* 右侧 HUD 数据列 */
+.wm-base-hud-col {
+  padding: 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: linear-gradient(180deg, rgba(4, 12, 8, 0.9) 0%, rgba(2, 6, 4, 0.95) 100%);
+}
+.wm-hud-row {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: baseline;
+  gap: 10px;
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.wm-hud-row-long .wm-hud-v {
+  /* 长内容可换行 */
+}
+.wm-hud-k {
+  color: rgba(80, 220, 160, 0.75);
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-shadow: 0 0 4px rgba(80, 220, 160, 0.35);
+  white-space: nowrap;
+}
+.wm-hud-k::after {
+  content: ':';
+  color: rgba(80, 220, 160, 0.4);
+  margin-left: 2px;
+}
+.wm-hud-v {
+  color: rgba(240, 255, 245, 0.95);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+.wm-hud-row-long .wm-hud-v {
+  font-size: 11.5px;
+  color: rgba(226, 193, 120, 0.9);
+}
+
+/* ──────────── 赛博分隔线 ──────────── */
+.wm-hud-divider {
+  height: 0;
+  border-top: 1px dashed rgba(80, 220, 160, 0.55);
+  margin: 0;
+  position: relative;
+}
+.wm-hud-divider::before,
+.wm-hud-divider::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  width: 6px;
+  height: 6px;
+  background: rgba(226, 193, 120, 0.9);
+  box-shadow: 0 0 6px rgba(226, 193, 120, 0.7);
+}
+.wm-hud-divider::before { left: 0; }
+.wm-hud-divider::after { right: 0; }
+
+/* ──────────── 介绍区（带 HUD 背景） ──────────── */
+.wm-hud-body {
+  position: relative;
+  z-index: 2;
+  padding: 14px 20px 10px;
+  background:
+    linear-gradient(rgba(80, 220, 160, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(80, 220, 160, 0.03) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(4, 12, 8, 0.95) 0%, rgba(2, 6, 4, 0.98) 100%);
+  background-size: 20px 20px, 20px 20px, 100% 100%;
+}
+.wm-hud-body-label {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 10px;
+  color: rgba(226, 193, 120, 0.85);
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  margin-bottom: 8px;
+  text-shadow: 0 0 6px rgba(226, 193, 120, 0.4);
+}
+.wm-hud-desc {
+  font-size: 12.5px !important;
+  line-height: 1.85 !important;
+  color: rgba(215, 245, 225, 0.92) !important;
+  padding-right: 4px;
+  max-height: 220px !important;
+}
+
+/* ──────────── 底部状态行 ──────────── */
+.wm-hud-foot {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  background: linear-gradient(90deg, rgba(80, 220, 160, 0.08), transparent);
+  border-top: 1px solid rgba(80, 220, 160, 0.3);
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.wm-hud-foot-k {
+  color: rgba(80, 220, 160, 0.7);
+  font-weight: 600;
+}
+.wm-hud-foot-v {
+  color: rgba(200, 235, 215, 0.9);
+  font-weight: 500;
+}
+.wm-hud-foot-v.wm-ok {
+  color: rgba(80, 220, 160, 0.95);
+  text-shadow: 0 0 6px rgba(80, 220, 160, 0.4);
+}
+
+/* 关闭默认 padding/margin 干扰 */
+.wm-base-card > .wm-hub-close { display: none; }
+
+/* ---------- 左侧面板新 sections（省份介绍 + 合作基地） ---------- */
+.wm-prov-intro-section {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid rgba(80, 220, 160, 0.2);
+}
+.wm-prov-intro-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.wm-prov-intro-icon {
+  color: var(--brass);
+  font-size: 11px;
+  text-shadow: 0 0 8px rgba(226, 193, 120, 0.4);
+}
+.wm-prov-intro-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: rgba(220, 255, 235, 0.95);
+  text-transform: uppercase;
+}
+.wm-prov-intro-text {
+  font-size: 12px;
+  line-height: 1.75;
+  color: rgba(200, 235, 215, 0.8);
+  margin: 0;
+  text-align: justify;
+}
+
+/* 合作基地 section */
+.wm-bases-section {
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(80, 220, 160, 0.15);
+}
+.wm-bases-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: linear-gradient(90deg, rgba(80, 220, 160, 0.08), transparent);
+  border-left: 2px solid rgba(226, 193, 120, 0.7);
+}
+.wm-bases-icon {
+  font-size: 11px;
+  color: var(--brass);
+  text-shadow: 0 0 8px rgba(226, 193, 120, 0.4);
+}
+.wm-bases-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: rgba(220, 255, 235, 0.95);
+  text-transform: uppercase;
+  flex: 1;
+}
+.wm-bases-total {
+  font-size: 10px;
+  color: rgba(160, 230, 190, 0.7);
+  font-family: 'JetBrains Mono', Consolas, monospace;
+}
+.wm-bases-scroll {
+  padding: 4px 8px 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.wm-bases-scroll::-webkit-scrollbar { width: 4px; }
+.wm-bases-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 220, 150, 0.3);
+  border-radius: 2px;
+}
+.wm-bases-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0;
+}
+
+/* 单个基地按钮 */
+.wm-base-item {
+  display: grid;
+  grid-template-columns: 8px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  background: linear-gradient(145deg, rgba(14, 32, 24, 0.55) 0%, rgba(6, 14, 10, 0.55) 100%);
+  border: 1px solid rgba(80, 220, 160, 0.3);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 120ms ease;
+  text-align: left;
+}
+.wm-base-item:hover {
+  background: linear-gradient(145deg, rgba(24, 50, 36, 0.75) 0%, rgba(10, 22, 16, 0.75) 100%);
+  border-color: rgba(226, 193, 120, 0.75);
+  box-shadow:
+    0 0 10px rgba(80, 220, 160, 0.2),
+    inset 0 1px 0 rgba(226, 193, 120, 0.3);
+}
+.wm-base-item-active {
+  background: linear-gradient(145deg, rgba(30, 70, 50, 0.85) 0%, rgba(14, 30, 22, 0.85) 100%) !important;
+  border-color: rgba(226, 193, 120, 0.9) !important;
+  box-shadow:
+    0 0 16px rgba(226, 193, 120, 0.3),
+    inset 0 1px 0 rgba(226, 193, 120, 0.4) !important;
+}
+.wm-base-item-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(226, 193, 120, 0.9);
+  box-shadow: 0 0 6px rgba(226, 193, 120, 0.8);
+}
+.wm-base-item-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(220, 250, 235, 0.95);
+  line-height: 1.35;
+}
+.wm-base-item-type {
+  font-size: 9.5px;
+  color: rgba(120, 180, 160, 0.75);
+  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+/* 右侧栏空状态 */
+.wm-detail-empty-sub {
+  padding: 24px;
+  text-align: center;
+  color: rgba(120, 180, 160, 0.55);
+  font-size: 12px;
 }
 
 /* ---------- 左侧独立面板（expanded 时显示，可折叠） ---------- */
@@ -1130,3 +1720,224 @@
     transition: none !important;
   }
 }
+
+/* 中德合作基地列表 */
+.wm-bases-section { margin-top: 16px; }
+.wm-bases-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px 6px; border-bottom: 1px solid rgba(80,220,160,.15); }
+.wm-bases-icon { color: var(--brass); font-size: 14px; }
+.wm-bases-label { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12px; letter-spacing: .08em; color: rgba(80,220,160,.9); text-transform: uppercase; }
+.wm-bases-total { margin-left: auto; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 11px; color: rgba(80,220,160,.55); }
+.wm-bases-hint { padding: 4px 12px 6px; font-size: 11px; color: rgba(80,220,160,.45); font-style: italic; }
+.wm-bases-scroll { max-height: calc(100vh - 480px); overflow-y: auto; padding: 4px 0; }
+.wm-base-item { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 8px 14px; border: none; background: transparent; cursor: pointer; text-align: left; border-left: 2px solid transparent; transition: all .18s ease; color: inherit; }
+.wm-base-item:hover { border-left-color: var(--brass); background: rgba(80,220,160,.05); }
+.wm-base-item-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brass); box-shadow: 0 0 6px var(--brass); flex-shrink: 0; margin-left: 4px; margin-top: 7px; position: absolute; left: -8px; }
+.wm-base-item { position: relative; padding-left: 16px; }
+.wm-base-item-name { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.5px; color: rgba(255,255,255,.88); font-weight: 500; }
+.wm-base-item-type { font-size: 10.5px; color: rgba(80,220,160,.5); letter-spacing: .03em; }
+
+/* 基地弹层（HUD 赛博全息风） */
+.wm-base-card .wm-hub-card-head { border-bottom: 1px dashed rgba(80,220,160,.25); padding-bottom: 10px; margin-bottom: 10px; }
+/* ── 照片必须独占一行，后续内容（facts/briefing）正常排在下面 ── */
+.wm-base-photo { width: 100%; height: 180px; object-fit: cover; display: block; position: relative; z-index: 2; background: linear-gradient(135deg, #0c2018 0%, #061410 50%, #041008 100%); }
+.wm-base-photo::after { content: attr(data-placeholder); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 64px; color: rgba(80,220,160,.2); text-shadow: 0 0 24px rgba(80,220,160,.3); z-index: 3; }
+/* —— 多图轮播控件（absolute 定位在照片内部，不影响后续文档流）—— */
+.wm-base-photo-prev, .wm-base-photo-next {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(80,220,160,.55);
+  background: rgba(4,16,10,.75); color: rgba(80,220,160,.9); font-size: 16px; line-height: 26px;
+  cursor: pointer; z-index: 5; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 12px rgba(80,220,160,.25); backdrop-filter: blur(4px);
+}
+.wm-base-photo-prev:hover, .wm-base-photo-next:hover { background: rgba(80,220,160,.15); box-shadow: 0 0 18px rgba(80,220,160,.55); }
+.wm-base-photo-prev { left: 8px; }
+.wm-base-photo-next { right: 8px; }
+.wm-base-photo-dots { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; z-index: 5; }
+.wm-base-photo-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(80,220,160,.35); cursor: pointer; transition: all .15s; }
+.wm-base-photo-dot.active { background: rgba(226,193,120,.95); width: 14px; border-radius: 3px; box-shadow: 0 0 8px rgba(226,193,120,.6); }
+
+/* ── facts 区域：必须 clear: both 确保排在照片下面，绝不叠盖 ── */
+.wm-base-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; clear: both; margin: 16px 16px 0; padding: 12px 16px; border: 1px dashed rgba(80,220,160,.35); border-top: 1px solid rgba(80,220,160,.5); background: rgba(80,220,160,.035); border-radius: 2px; position: relative; z-index: 1; }
+.wm-base-fact { display: flex; flex-direction: column; gap: 2px; }
+.wm-base-fact-label { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 10px; letter-spacing: .06em; color: rgba(80,220,160,.45); text-transform: uppercase; }
+.wm-base-fact-value { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12px; color: rgba(226,193,120,.9); word-break: break-all; }
+
+/* ──────────────────────────────────────
+   基地弹层 HUD Header（参考图1 SAT LOG.INFO 条）
+   ────────────────────────────────────── */
+.wm-base-hud-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px 8px;
+  background: linear-gradient(90deg, rgba(80,220,160,0.12) 0%, rgba(80,220,160,0.02) 70%, transparent 100%);
+  border-bottom: 1px solid rgba(80,220,160,0.35);
+  position: relative;
+  z-index: 5;
+}
+.wm-base-hud-header::after {
+  /* 右上角小尖（切角装饰延伸） */
+  content: '';
+  position: absolute;
+  top: -14px; right: 14px;
+  width: 0; height: 0;
+  border-left: 14px solid transparent;
+  border-bottom: 14px solid rgba(80,220,160,0.35);
+  z-index: 6;
+}
+.wm-hud-arrow { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 11px; color: rgba(226,193,120,0.9); text-shadow: 0 0 8px rgba(226,193,120,0.5); }
+.wm-hud-label {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: rgba(80,220,160,0.9);
+  text-shadow: 0 0 8px rgba(80,220,160,0.3);
+  font-weight: 600;
+}
+.wm-hud-spacer { flex: 1; }
+.wm-hud-online {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 10px;
+  color: rgba(80,220,160,0.85);
+  letter-spacing: 0.04em;
+  animation: hudPulse 2s ease-in-out infinite;
+}
+@keyframes hudPulse {
+  0%, 100% { opacity: 0.55; text-shadow: 0 0 6px rgba(80,220,160,0.4); }
+  50%      { opacity: 1;    text-shadow: 0 0 14px rgba(80,220,160,0.9); }
+}
+.wm-hud-close {
+  position: static;
+  margin-left: 10px;
+  border-radius: 4px;
+  background: transparent;
+  border: 1px solid rgba(80,220,160,0.4);
+  color: rgba(80,220,160,0.7);
+  font-size: 12px;
+  padding: 2px 8px;
+  width: auto; height: auto;
+  line-height: 1;
+  box-shadow: none;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.wm-hud-close:hover {
+  background: rgba(226,193,120,0.15);
+  border-color: rgba(226,193,120,0.8);
+  color: rgba(226,193,120,1);
+  box-shadow: 0 0 10px rgba(226,193,120,0.3);
+}
+
+/* ────────── 基地弹层主体（照片区 + 数据 + 描述） ────────── */
+.wm-base-card { padding-bottom: 0 !important; }
+.wm-base-card > * { position: relative; z-index: 5; }
+.wm-base-photo {
+  width: 100%;
+  height: 200px;
+  margin: 14px 16px 12px;
+  border-radius: 0;
+  border: 1px solid rgba(80,220,160,0.25);
+  background:
+    linear-gradient(rgba(80, 220, 160, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(80, 220, 160, 0.06) 1px, transparent 1px),
+    radial-gradient(ellipse at 30% 50%, rgba(226,193,120,0.12), transparent 55%),
+    linear-gradient(135deg, #0c2018 0%, #061410 50%, #041008 100%);
+  background-size: 24px 24px, 24px 24px, 100% 100%, 100% 100%;
+  position: relative;
+  z-index: 5;
+}
+.wm-base-photo img { width: 100%; height: 100%; object-fit: cover; filter: saturate(115%) contrast(108%); }
+.wm-base-photo::after {
+  /* 照片区左下角标签 */
+  content: '◈ SECTOR_LOG.';
+  position: absolute;
+  left: 10px; bottom: 8px;
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  color: rgba(226,193,120,0.7);
+  text-shadow: 0 0 6px rgba(226,193,120,0.4);
+  padding: 2px 8px;
+  background: rgba(0,0,0,0.5);
+  border: 1px solid rgba(226,193,120,0.4);
+  pointer-events: none;
+}
+
+.wm-base-facts {
+  margin: 16px 16px 0;
+  padding: 12px 16px;
+  border: 1px dashed rgba(80,220,160,0.35);
+  border-top: 1px solid rgba(80,220,160,0.5);
+  background: rgba(80,220,160,0.035);
+  border-radius: 2px;
+}
+
+.wm-base-briefing-label {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: rgba(226,193,120,0.55);
+  padding: 14px 16px 2px;
+  text-shadow: 0 0 4px rgba(226,193,120,0.3);
+}
+.wm-base-desc {
+  padding: 2px 16px 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: rgba(200,240,220,0.82);
+  text-shadow: 0 0 6px rgba(0,0,0,0.5);
+}
+
+/* ────────── 底部状态栏 ────────── */
+.wm-base-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 12px;
+  border-top: 1px dashed rgba(80,220,160,0.2);
+  margin-top: 10px;
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  color: rgba(80,220,160,0.55);
+}
+.wm-base-footer span:nth-child(odd) { color: rgba(80,220,160,0.8); }
+.wm-base-footer span:nth-child(even) { color: rgba(80,220,160,0.3); }
+
+/* ────────── L 形 HUD 角标（.wm-corners 在基地卡内部） ────────── */
+.wm-base-card .wm-corners { position: absolute; inset: -1px; pointer-events: none; z-index: 10; }
+.wm-base-card .wm-corners::before {
+  top: 6px; left: 6px;
+  width: 22px; height: 22px;
+  border-top: 2px solid rgba(226,193,120,0.9);
+  border-left: 2px solid rgba(226,193,120,0.9);
+}
+.wm-base-card .wm-corners::after {
+  bottom: 24px; right: 24px;
+  width: 22px; height: 22px;
+  border-bottom: 2px solid rgba(226,193,120,0.9);
+  border-right: 2px solid rgba(226,193,120,0.9);
+}
+/* 另外两角：左下 + 右下切角附近 */
+.wm-base-card::before {
+  /* 右上补角（之前已有，确保颜色+位置正确） */
+  content: '';
+  position: absolute;
+  top: 6px; right: 18px;
+  width: 22px; height: 22px;
+  border-top: 2px solid rgba(226,193,120,0.9);
+  border-right: 2px solid rgba(226,193,120,0.9);
+  pointer-events: none; z-index: 10;
+}
+.wm-base-card::after {
+  /* 扫描线（之前已有，确保 z-index 在内容之上但在角标之下） */
+  z-index: 3;
+}
+/* 左下补角：用 wm-corners 的额外元素不好加，直接伪元素 hack */
+.wm-base-card > .wm-corners { }
+.wm-base-card > .wm-corners + * { }  /* 保证 corners span 第一个孩子 */
+.wm-base-card .wm-corners::before { } /* 已设置 */
+.wm-base-card .wm-corners::after { }  /* 已设置 */
+/* 补：左下角 —— 用一个额外伪元素靠 content 覆盖？这里直接用 wm-corners::before 改位置不行，靠 .wm-base-card 的 clip-path 右下切角+::before 右上+wm-corners 左上和右下够了，左下自然被 clip-path 切出来 */
+
