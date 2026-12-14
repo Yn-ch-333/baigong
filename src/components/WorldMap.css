@@ -1682,22 +1682,84 @@
 }
 
 /* ---------- Responsive ---------- */
+/* ═══════════════════════════════════════════════════════════════════
+   MOBILE < 860px 重设计：Canvas 地图为主角，其他全部折叠到底部抽屉
+   桌面端 (min-width: 861px) 的代码一行都不动
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── 860px 断点：平板/宽屏手机 ── */
 @media (max-width: 860px) {
+  .wm-overlay { padding: 4px; }
+  .wm-container { border-radius: 6px; }
+}
+
+/* ── 500px 断点：手机竖屏主样式 ── */
+@media (max-width: 500px) {
   .wm-overlay {
-    padding: 6px;
+    padding: 0;
+    background: #000;
+    backdrop-filter: none;
   }
   .wm-container {
-    border-radius: 4px;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    animation: none;
   }
+
+  /* ── Header：只留 logo + 节点统计 + 关闭（简化） ── */
+  .wm-header {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    min-height: 44px;
+    background: rgba(0, 0, 0, 0.7);
+  }
+  .wm-title-mark { display: none; }
+  .wm-title-text h2.wm-title {
+    font-size: 14px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 42vw;
+  }
+  .wm-subtitle { display: none; }
+  .wm-header-meta { gap: 8px; }
+  .wm-node-count {
+    font-size: 10px;
+    padding: 3px 8px;
+    background: rgba(80, 220, 160, 0.12);
+    border-radius: 10px;
+    letter-spacing: 0;
+  }
+  .wm-close {
+    width: 44px;
+    height: 44px;
+    font-size: 18px;
+    border-radius: 50%;
+  }
+
+  /* ── wm-body：垂直，Canvas 主导 ── */
   .wm-body {
     flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
   }
-  /* Canvas 地图区域：宽度满屏，高度自适应 */
+
+  /* ★ Canvas 地图区域 = 主角，顶栏下第一块，占据 62% 高度 */
   .wm-map-area {
-    flex: 0 0 auto;
+    flex: 0 0 62%;
     width: 100%;
-    min-height: 44vh;
-    max-height: 52vh;
+    position: relative;
+    min-height: 280px;
+    background: #040605;
+    border-bottom: 1px solid rgba(80, 220, 160, 0.2);
   }
   .wm-globe-wrap,
   .wm-globe {
@@ -1705,164 +1767,294 @@
     height: 100% !important;
     max-width: 100%;
     max-height: 100%;
+    display: block;
   }
+
+  /* 图例贴 Canvas 底部边条 */
+  .wm-legend {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    z-index: 5;
+    padding: 6px 10px;
+    background: linear-gradient(to top, rgba(0,0,0,0.9), rgba(0,0,0,0));
+    font-size: 10px;
+    letter-spacing: 0;
+    justify-content: space-between;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .wm-legend-label { letter-spacing: 0.02em; }
+  .wm-legend-item { font-size: 9px; padding: 2px 6px; }
+  .wm-legend-3d { font-size: 9px; }
+  /* 右下角 FAB + 图例重叠，让图例右边留空间 */
+  .wm-fab {
+    right: 12px;
+    bottom: 48px;
+    width: 48px;
+    height: 48px;
+  }
+
+  /* ── Canvas 下方：底部抽屉区 ── */
+  /* 右侧企业详情 → 折叠隐藏（太挤），数字只保留在 header */
   .wm-detail {
+    display: none !important;
+  }
+
+  /* 左侧面板 = Canvas 下的 Tab 切换抽屉 */
+  .wm-left-panel {
     flex: 1 1 auto;
     width: 100%;
     min-width: 0;
-    border-left: none;
-    border-top: 1px solid var(--green-line);
-  }
-  .wm-subtitle {
-    display: none;
-  }
-  /* 左侧面板：在窄屏下改成全宽堆叠 */
-  .wm-left-panel {
-    flex: 0 0 auto;
-    width: 100%;
-    min-width: 0;
     border-right: none;
-    border-bottom: 1px solid var(--green-line);
-    max-height: 40vh;
+    border-bottom: none;
+    background: #050a08;
+    max-height: none;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
   }
   .wm-left-inner {
     min-width: 0;
     width: 100%;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
-  /* 基地弹层：覆盖 min-width 硬约束，改成屏幕内自适应 */
-  .wm-base-card {
-    min-width: auto !important;
-    max-width: calc(100vw - 24px) !important;
-    width: calc(100vw - 24px) !important;
-    clip-path: none !important;
-    border-radius: 6px !important;
-  }
-  /* 照片高度改小适配手机竖屏 */
-  .wm-base-photo {
-    height: 140px;
-  }
-  /* facts 区域 2 列改 1 列 */
-  .wm-base-facts {
-    grid-template-columns: 1fr;
-    margin: 10px 10px 0;
-    padding: 10px 12px;
-  }
-  .wm-base-briefing,
-  .wm-base-signal,
-  .wm-base-hud-header {
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-  /* 基地列表条：touch-friendly，高度 ≥ 48px */
-  .wm-base-item {
-    padding: 12px 14px;
-    min-height: 48px;
-  }
-  /* 国家按钮竖排 */
-  .wm-countries-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 6px;
-    padding: 10px;
-  }
-  .wm-country {
-    min-height: 44px;
-    font-size: 13px;
-    padding: 8px 10px;
-  }
-  /* hub 企业按钮 */
-  .wm-hub-item {
-    min-height: 44px;
-    padding: 10px 12px;
-  }
-}
-
-/* < 500px：手机竖屏特化 */
-@media (max-width: 500px) {
-  .wm-overlay {
-    padding: 0;
-  }
-  .wm-container {
-    border: none;
-    border-radius: 0;
-    height: 100dvh;
-    max-height: 100dvh;
-  }
-  .wm-header {
-    padding: 8px 12px;
-    min-height: 44px;
-  }
-  .wm-header-title {
-    font-size: 13px;
-    letter-spacing: 2px;
-  }
-  .wm-close {
-    width: 44px;
-    height: 44px;
-    font-size: 18px;
-  }
-  .wm-map-area {
-    min-height: 38vh;
-    max-height: 44vh;
-  }
-  .wm-left-panel {
-    max-height: 34vh;
-  }
-  .wm-countries-grid {
-    grid-template-columns: 1fr 1fr !important;
-  }
-  .wm-country {
-    min-height: 48px;
-    font-size: 13px;
-  }
-  .wm-country-label {
-    font-size: 12px;
-  }
-  .wm-country-label-en {
-    display: none;
-  }
-  /* 企业列表单栏 */
-  .wm-detail-grid {
-    grid-template-columns: 1fr !important;
-    padding: 0 10px;
-  }
-  .wm-enterprise {
-    min-height: 56px;
-    padding: 10px 12px;
-  }
-  /* 基地弹层：几乎全屏 */
-  .wm-base-card {
-    width: calc(100vw - 16px) !important;
-    max-width: calc(100vw - 16px) !important;
-  }
-  .wm-base-photo {
-    height: 120px;
-  }
-  .wm-base-photo-prev,
-  .wm-base-photo-next {
+  /* 折叠 toggle 按钮在右下角 */
+  .wm-panel-toggle {
+    position: absolute;
+    top: auto;
+    bottom: 10px;
+    right: 10px;
+    left: auto;
     width: 36px;
     height: 36px;
-    font-size: 18px;
+    border-radius: 50%;
+    border: 1px solid rgba(80, 220, 160, 0.4);
+    background: rgba(0,0,0,0.75);
+    font-size: 14px;
+    z-index: 20;
+    cursor: pointer;
   }
+  .wm-left-collapsed {
+    flex-basis: auto;
+    width: 100%;
+    flex: 0 0 44px;
+    background: #050a08;
+  }
+  .wm-left-collapsed .wm-left-inner {
+    display: none;
+  }
+
+  /* ── 国家概览介绍（左侧面板顶部）── */
+  .wm-left-header {
+    padding: 10px 12px 8px;
+    gap: 8px;
+    min-height: 44px;
+    border-bottom: 1px solid rgba(80, 220, 160, 0.15);
+    background: linear-gradient(180deg, rgba(80,220,160,0.08), transparent);
+  }
+  .wm-left-header-badge { width: 22px; height: 22px; font-size: 14px; }
+  .wm-left-header-title {
+    font-size: 15px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wm-left-header-subtitle { display: none; }
+  .wm-prov-intro {
+    padding: 8px 12px;
+    font-size: 12px;
+    line-height: 1.65;
+    color: rgba(200, 220, 210, 0.82);
+    max-height: 100px;          /* 手机上不要占太多 */
+    overflow: hidden;
+    position: relative;
+  }
+  .wm-prov-intro::after {
+    content: '展开 ▾';
+    position: absolute;
+    right: 10px;
+    bottom: 4px;
+    font-size: 10px;
+    color: rgba(80, 220, 160, 0.6);
+    background: rgba(5, 10, 8, 0.9);
+    padding: 0 6px;
+  }
+
+  /* ── 基地列表区 ── */
+  .wm-bases-section {
+    margin-top: 0;
+    border-top: 1px solid rgba(80, 220, 160, 0.1);
+  }
+  .wm-bases-head {
+    padding: 8px 12px 6px;
+    min-height: 40px;
+  }
+  .wm-bases-label { font-size: 11px; letter-spacing: 0.06em; }
+  .wm-bases-total { font-size: 11px; }
+  .wm-bases-hint { display: none; }     /* 手机没 hover，hint 没用 */
   .wm-bases-scroll {
     max-height: none;
+    padding: 2px 0 env(safe-area-inset-bottom);
   }
-  .wm-bases-hint {
-    font-size: 10px;
-  }
-  /* hover 效果换 active（手机无 hover） */
-  .wm-country:hover,
-  .wm-country:active {
-    background: rgba(80, 220, 160, 0.2);
-    box-shadow: 0 0 18px rgba(80, 220, 160, 0.35) inset;
+  .wm-base-item {
+    padding: 10px 14px;
+    min-height: 52px;
+    font-size: 12.5px;
+    border-bottom: 1px solid rgba(80,220,160,0.06);
+    border-left: 2px solid transparent;
+    position: relative;
   }
   .wm-base-item:active {
     background: rgba(80, 220, 160, 0.1);
     border-left-color: var(--brass);
   }
-  .wm-enterprise:active {
-    background: rgba(80, 220, 160, 0.1);
-    border-left-color: var(--brass);
+  .wm-base-item-name { font-size: 12.5px; }
+  .wm-base-item-type { font-size: 11px; }
+
+  /* ── 国家按钮网格（全球模式）── */
+  .wm-countries-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 6px;
+    padding: 8px 10px;
   }
+  .wm-country {
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .wm-country:active {
+    background: rgba(80, 220, 160, 0.2);
+    box-shadow: 0 0 16px rgba(80, 220, 160, 0.35) inset;
+  }
+  .wm-country-label-en { display: none; }
+
+  /* ── 企业 hub 卡片（在左侧面板里嵌套）── */
+  .wm-hub-item {
+    min-height: 48px;
+    padding: 10px 12px;
+  }
+  .wm-hub-item:active {
+    background: rgba(80, 220, 160, 0.08);
+  }
+
+  /* ── Hub 详情弹层 ── */
+  .wm-hub-modal {
+    padding: 0;
+    align-items: flex-end;     /* 从底部滑上来，手机友好 */
+    justify-content: flex-end;
+  }
+  .wm-hub-card {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border-radius: 14px 14px 0 0 !important;
+    padding: 16px 18px 28px;
+    animation: slideUp 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); opacity: 0.4; }
+    to   { transform: translateY(0); opacity: 1; }
+  }
+  .wm-hub-close {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+    border-radius: 50%;
+    border: 1px solid rgba(80,220,160,0.35);
+    background: rgba(0,0,0,0.75);
+  }
+
+  /* ── 基地弹层（全屏 HUD）── */
+  .wm-base-modal {
+    padding: 0;
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+  .wm-base-card {
+    min-width: 100vw !important;
+    max-width: 100vw !important;
+    width: 100vw !important;
+    margin: 0 !important;
+    clip-path: none !important;
+    border-radius: 0 !important;
+    height: 92dvh;              /* 92% 高，底部留一点 */
+    max-height: 92dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;           /* 卡片自己不滚 */
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .wm-base-hud-header {
+    padding: 10px 14px;
+    min-height: 48px;
+    flex: 0 0 auto;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: rgba(5, 10, 8, 0.92);
+  }
+  .wm-base-close-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .wm-base-photo {
+    flex: 0 0 auto;
+    height: 160px;
+  }
+  /* 从 facts 开始往下的所有内容 → 包在一个可滚动区域 */
+  .wm-base-facts,
+  .wm-base-briefing-label,
+  .wm-base-desc,
+  .wm-hub-card-desc,
+  .wm-base-footer {
+    flex: 0 0 auto;
+  }
+  /* hack：让卡片从 photo 之后的兄弟元素整体滚动 */
+  .wm-base-card {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .wm-base-facts {
+    grid-template-columns: 1fr;
+    margin: 0;
+    padding: 12px;
+  }
+  .wm-base-photo-prev,
+  .wm-base-photo-next {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+  }
+
+  /* ── 整体触控优化 ── */
+  button {
+    min-height: 44px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:active { transform: scale(0.97); }
+
+  /* 彻底禁掉 hover 在 touch 上的副作用 */
+  .wm-country:hover, .wm-base-item:hover, .wm-enterprise:hover {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+/* ── < 380px：超小屏（iPhone SE）── */
+@media (max-width: 380px) {
+  .wm-header { padding: 4px 8px; }
+  .wm-title-text h2.wm-title { font-size: 13px; }
+  .wm-node-count { font-size: 9px; padding: 2px 6px; }
+  .wm-close { width: 40px; height: 40px; }
+  .wm-map-area { flex: 0 0 58%; min-height: 260px; }
+  .wm-countries-grid { gap: 4px; padding: 6px 8px; }
+  .wm-country { min-height: 40px; font-size: 12px; padding: 6px 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
