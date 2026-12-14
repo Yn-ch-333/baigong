@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+﻿import { useState, useEffect, useMemo } from 'react'
 import type { User } from '../types'
 import { IconClose } from '../icons'
 import { WORLD_COUNTRY_PATHS } from '../data/worldMapPaths'
@@ -1647,6 +1647,15 @@ export default function WorldMap({ onClose, users }: WorldMapProps) {
   const [basePhotoIdx, setBasePhotoIdx] = useState(0)
   const [leftCollapsed, setLeftCollapsed] = useState(false)
 
+  /* ── 手机端专属状态 ── */
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 500)
+  const [mobileTab, setMobileTab] = useState<'bases' | 'enterprises'>('bases')  // 底部抽屉 Tab
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 500)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
   const handleSelect = (id: string) => {
     setSelectedId(id)
     // 选中国家自动展开到玻璃平面视图
@@ -1704,7 +1713,7 @@ export default function WorldMap({ onClose, users }: WorldMapProps) {
 
   return (
     <div className="wm-overlay" role="dialog" aria-modal="true" aria-label="全球工业技术交流网络">
-      <div className="wm-container">
+      <div className={`wm-container${isMobile ? ' wm-mobile' : ''}`}>
         {/* Header */}
         <header className="wm-header">
           <div className="wm-title-group">
@@ -1724,11 +1733,29 @@ export default function WorldMap({ onClose, users }: WorldMapProps) {
 
         {/* Body */}
         <div className="wm-body">
-          {/* ── 左侧独立面板：龙头企业集群 + 省份卡片（expanded 时显示） ── */}
+          {/* ★ 手机端 Tab 切换（电脑端 CSS 隐藏） */}
+          {isMobile && expandedId && COUNTRY_PROVINCES[expandedId] && (
+            <div className="wm-mobile-tabs" role="tablist">
+              <button
+                className={`wm-mobile-tab${mobileTab === 'bases' ? ' wm-mobile-tab-active' : ''}`}
+                onClick={() => setMobileTab('bases')}
+              >
+                ⚙ 基地
+              </button>
+              <button
+                className={`wm-mobile-tab${mobileTab === 'enterprises' ? ' wm-mobile-tab-active' : ''}`}
+                onClick={() => setMobileTab('enterprises')}
+              >
+                🏭 企业
+              </button>
+            </div>
+          )}
+
+          {/* ── 左侧独立面板 ── */}
           {expandedId && COUNTRY_PROVINCES[expandedId] && (() => {
             const provList = COUNTRY_PROVINCES[expandedId]
             return (
-              <aside className={`wm-left-panel ${leftCollapsed ? 'wm-left-collapsed' : ''}`}>
+              <aside className={`wm-left-panel ${leftCollapsed ? 'wm-left-collapsed' : ''}${isMobile && mobileTab !== 'bases' ? ' wm-hidden' : ''}`}>
                 {/* 折叠/展开 toggle 按钮（在右侧边缘） */}
                 <button
                   className="wm-panel-toggle"
@@ -1960,7 +1987,7 @@ export default function WorldMap({ onClose, users }: WorldMapProps) {
           </div>
 
           {/* Detail panel（右侧：国家标题 + 分类企业列表） */}
-          <aside className="wm-detail">
+          <aside className={`wm-detail${isMobile && mobileTab !== 'enterprises' ? ' wm-hidden' : ''}`}>
             {selected ? (
               <>
                 <div className="wm-detail-head">
