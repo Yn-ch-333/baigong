@@ -1684,22 +1684,184 @@
 /* ---------- Responsive ---------- */
 @media (max-width: 860px) {
   .wm-overlay {
-    padding: 0;
+    padding: 6px;
+  }
+  .wm-container {
+    border-radius: 4px;
   }
   .wm-body {
     flex-direction: column;
   }
-  .wm-detail {
-    flex: 1 1 45%;
+  /* Canvas 地图区域：宽度满屏，高度自适应 */
+  .wm-map-area {
+    flex: 0 0 auto;
     width: 100%;
+    min-height: 44vh;
+    max-height: 52vh;
+  }
+  .wm-globe-wrap,
+  .wm-globe {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100%;
+    max-height: 100%;
+  }
+  .wm-detail {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
     border-left: none;
     border-top: 1px solid var(--green-line);
   }
-  .wm-map-area {
-    flex: 1 1 55%;
-  }
   .wm-subtitle {
     display: none;
+  }
+  /* 左侧面板：在窄屏下改成全宽堆叠 */
+  .wm-left-panel {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    border-right: none;
+    border-bottom: 1px solid var(--green-line);
+    max-height: 40vh;
+  }
+  .wm-left-inner {
+    min-width: 0;
+    width: 100%;
+  }
+  /* 基地弹层：覆盖 min-width 硬约束，改成屏幕内自适应 */
+  .wm-base-card {
+    min-width: auto !important;
+    max-width: calc(100vw - 24px) !important;
+    width: calc(100vw - 24px) !important;
+    clip-path: none !important;
+    border-radius: 6px !important;
+  }
+  /* 照片高度改小适配手机竖屏 */
+  .wm-base-photo {
+    height: 140px;
+  }
+  /* facts 区域 2 列改 1 列 */
+  .wm-base-facts {
+    grid-template-columns: 1fr;
+    margin: 10px 10px 0;
+    padding: 10px 12px;
+  }
+  .wm-base-briefing,
+  .wm-base-signal,
+  .wm-base-hud-header {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  /* 基地列表条：touch-friendly，高度 ≥ 48px */
+  .wm-base-item {
+    padding: 12px 14px;
+    min-height: 48px;
+  }
+  /* 国家按钮竖排 */
+  .wm-countries-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 6px;
+    padding: 10px;
+  }
+  .wm-country {
+    min-height: 44px;
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  /* hub 企业按钮 */
+  .wm-hub-item {
+    min-height: 44px;
+    padding: 10px 12px;
+  }
+}
+
+/* < 500px：手机竖屏特化 */
+@media (max-width: 500px) {
+  .wm-overlay {
+    padding: 0;
+  }
+  .wm-container {
+    border: none;
+    border-radius: 0;
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+  .wm-header {
+    padding: 8px 12px;
+    min-height: 44px;
+  }
+  .wm-header-title {
+    font-size: 13px;
+    letter-spacing: 2px;
+  }
+  .wm-close {
+    width: 44px;
+    height: 44px;
+    font-size: 18px;
+  }
+  .wm-map-area {
+    min-height: 38vh;
+    max-height: 44vh;
+  }
+  .wm-left-panel {
+    max-height: 34vh;
+  }
+  .wm-countries-grid {
+    grid-template-columns: 1fr 1fr !important;
+  }
+  .wm-country {
+    min-height: 48px;
+    font-size: 13px;
+  }
+  .wm-country-label {
+    font-size: 12px;
+  }
+  .wm-country-label-en {
+    display: none;
+  }
+  /* 企业列表单栏 */
+  .wm-detail-grid {
+    grid-template-columns: 1fr !important;
+    padding: 0 10px;
+  }
+  .wm-enterprise {
+    min-height: 56px;
+    padding: 10px 12px;
+  }
+  /* 基地弹层：几乎全屏 */
+  .wm-base-card {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+  }
+  .wm-base-photo {
+    height: 120px;
+  }
+  .wm-base-photo-prev,
+  .wm-base-photo-next {
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+  }
+  .wm-bases-scroll {
+    max-height: none;
+  }
+  .wm-bases-hint {
+    font-size: 10px;
+  }
+  /* hover 效果换 active（手机无 hover） */
+  .wm-country:hover,
+  .wm-country:active {
+    background: rgba(80, 220, 160, 0.2);
+    box-shadow: 0 0 18px rgba(80, 220, 160, 0.35) inset;
+  }
+  .wm-base-item:active {
+    background: rgba(80, 220, 160, 0.1);
+    border-left-color: var(--brass);
+  }
+  .wm-enterprise:active {
+    background: rgba(80, 220, 160, 0.1);
+    border-left-color: var(--brass);
   }
 }
 

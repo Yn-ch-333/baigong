@@ -1,13 +1,21 @@
 /* ============================================================
    移动端布局（仅在窄屏生效，桌面端样式完全不变）
+   设计原则：
+     · 所有可点击元素 ≥ 44×44px（iOS/Android 推荐最小触控区）
+     · hover 效果一律换成 :active（手机没有 hover）
+     · 底部导航 + 顶栏按钮都在拇指自然可及区
+     · 尽量减少横排——移动端竖屏优先，单列堆叠
+     · overflow-x: hidden 杜绝横滑（除了 filter/tab 横滑条）
    ============================================================ */
 @media (max-width: 860px) {
   :root {
-    --header-h: 52px;
+    --header-h: 56px;   /* 顶栏从 52 → 56，按钮更大 */
   }
 
-  .app-shell {
-    height: 100dvh;
+  html, body {
+    overflow-x: hidden;
+    touch-action: manipulation;      /* 消除 tap 高亮 + 减少延迟 */
+    -webkit-tap-highlight-color: transparent;
   }
 
   /* ---------- 顶栏 ---------- */
@@ -25,21 +33,28 @@
   }
 
   .header-actions {
-    gap: 4px;
+    gap: 2px;
   }
 
   .icon-btn {
-    width: 32px;
-    height: 32px;
+    width: 44px;              /* 32 → 44 */
+    height: 44px;
+  }
+  .icon-btn:active {
+    background: rgba(80, 220, 160, 0.15);
   }
 
   .header-user {
     margin-left: 4px;
     font-size: 11px;
-    max-width: 84px;
+    max-width: 80px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    padding: 4px 6px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
   }
 
   /* ---------- 主体：整页滚动 + 底部导航 ---------- */
@@ -58,38 +73,48 @@
     bottom: 0;
     z-index: 130;
     width: 100%;
-    height: 56px;
+    height: 64px;            /* 56 → 64，更大的点击区 */
     flex-direction: row;
     align-items: center;
-    justify-content: center;
-    padding: 0 10px;
-    gap: 12px;
+    justify-content: space-around;
+    padding: 0 8px env(safe-area-inset-bottom);
+    gap: 4px;
     border-right: none;
     border-top: 1px solid var(--green-line);
-    background: rgba(0, 0, 0, 0.92);
+    background: rgba(0, 0, 0, 0.94);
+    backdrop-filter: blur(10px);
   }
 
   .nav-btn {
-    width: 40px;
-    height: 40px;
+    width: 48px;              /* 40 → 48 */
+    height: 48px;
+    font-size: 22px;
+  }
+  .nav-btn span {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .nav-btn:active {
+    background: rgba(80, 220, 160, 0.2);
   }
 
   .nav-divider {
     width: 1px;
     height: 22px;
-    margin: 0 4px;
+    margin: 0 2px;
   }
 
   .app-main {
     display: block;
     height: auto;
     overflow: visible;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
 
   .content-row {
     display: flex;
     flex-direction: column;
-    padding: 10px 12px 76px;
+    padding: 10px 12px 80px;
     gap: 12px;
     min-height: auto;
   }
@@ -101,12 +126,14 @@
 
   .module-card {
     flex: none;
-    max-height: 300px;
+    max-height: none;          /* 手机上卡片不要限高，自然撑开 */
   }
 
   .fab {
     right: 16px;
-    bottom: 72px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    width: 56px;
+    height: 56px;
   }
 
   /* ---------- 首页 ---------- */
@@ -116,12 +143,14 @@
 
   .center-space {
     flex: 0 0 auto;
-    height: 40vh;
-    min-height: 220px;
+    height: 30vh;
+    min-height: 140px;
   }
 
   .map-strip {
     height: 88px;
+    min-height: 64px;
+    padding: 8px 14px;
   }
 
   .slogan-bar {
@@ -129,22 +158,15 @@
   }
 
   .slogan-bar span {
-    font-size: 12px;
-    letter-spacing: 4px;
-  }
-
-  .map-modal {
-    max-width: 96vw;
-    max-height: 88vh;
-  }
-
-  .map-modal-img-wrap {
-    height: 160px;
+    font-size: 11px;
+    letter-spacing: 3px;
   }
 
   .enterprise-item {
     grid-template-columns: 56px 1fr;
     row-gap: 4px;
+    min-height: 56px;
+    padding: 10px 12px;
   }
 
   /* ---------- 帖子列表 ---------- */
@@ -158,7 +180,7 @@
     flex-wrap: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
-    padding-bottom: 4px;
+    padding: 6px 0 8px;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }
@@ -169,6 +191,11 @@
 
   .filter-chip {
     flex: 0 0 auto;
+    min-height: 40px;
+    padding: 0 14px;
+  }
+  .filter-chip:active {
+    background: rgba(80, 220, 160, 0.2);
   }
 
   .post-list {
@@ -176,8 +203,24 @@
     overflow: visible;
   }
 
+  .post-item {
+    padding: 14px;
+    min-height: 88px;
+  }
+  .post-item:active {
+    background: rgba(80, 220, 160, 0.05);
+  }
+
+  .post-media-grid {
+    gap: 4px;
+  }
+
   .pagination {
     padding-bottom: 4px;
+  }
+  .pagination button {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   /* ---------- 帖子详情 ---------- */
@@ -186,7 +229,20 @@
   }
 
   .post-detail-title {
-    font-size: 16px;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+
+  .post-detail-meta {
+    font-size: 11px;
+    padding: 8px 0;
+    gap: 6px;
+  }
+
+  .post-detail-content {
+    font-size: 14px;
+    line-height: 1.75;
+    padding: 12px 0;
   }
 
   .post-media-grid {
@@ -194,15 +250,16 @@
   }
 
   .post-media-item img {
-    height: 128px;
+    height: 140px;
   }
 
   .post-media-video {
-    max-height: 320px;
+    max-height: 340px;
   }
 
   .post-attachment-item {
     flex-wrap: wrap;
+    min-height: 56px;
   }
 
   .post-attachment-name {
@@ -213,7 +270,7 @@
   .post-comments {
     flex: 0 0 auto;
     min-height: 340px;
-    max-height: 66dvh;
+    max-height: 60dvh;
     overflow: hidden;
   }
 
@@ -227,7 +284,8 @@
   }
 
   .post-comment {
-    padding: 12px 14px;
+    padding: 14px;
+    min-height: 48px;
   }
 
   .post-comment-head .post-comment-date {
@@ -236,16 +294,22 @@
 
   .post-comment-reply-btn {
     margin-left: auto;
+    min-height: 36px;
+    min-width: 44px;
   }
 
   .post-comment-input-bar {
     height: 60px;
-    padding: 10px 14px;
+    padding: 10px 12px;
     position: static;
+  }
+  .post-comment-input-bar input,
+  .post-comment-input-bar button {
+    min-height: 40px;
   }
 
   .post-comment-reply-banner {
-    padding: 8px 14px;
+    padding: 8px 12px;
     position: static;
   }
 
@@ -257,14 +321,20 @@
   }
 
   .profile-avatar {
-    width: 56px;
-    height: 56px;
+    width: 64px;
+    height: 64px;
   }
 
   .profile-actions {
     flex-direction: row;
     flex-wrap: wrap;
     width: 100%;
+    gap: 8px;
+  }
+
+  .profile-btn {
+    min-height: 44px;
+    min-width: 44px;
   }
 
   .profile-actions .profile-btn {
@@ -285,16 +355,18 @@
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
+    padding: 12px 14px;
   }
 
   .profile-collection-actions {
     flex-direction: row;
+    gap: 8px;
   }
 
   .profile-collection-actions .profile-btn,
   .profile-collection-actions .collect-remove {
     flex: 1 1 auto;
-    height: 28px;
+    min-height: 40px;
   }
 
   /* ---------- 私信 ---------- */
@@ -307,9 +379,18 @@
   .messages-sidebar {
     width: 100%;
     flex: none;
-    max-height: 190px;
+    max-height: 180px;
     border-right: none;
     border-bottom: 1px solid var(--green-line);
+    overflow-x: auto;
+    overflow-y: hidden;
+    display: flex;
+    flex-direction: row;
+  }
+  .messages-sidebar-item {
+    flex: 0 0 auto;
+    padding: 8px 14px;
+    min-height: 56px;
   }
 
   .messages-main {
@@ -320,6 +401,7 @@
     flex-wrap: wrap;
     padding: 12px 14px;
     gap: 8px;
+    min-height: 52px;
   }
 
   .messages-chat-info {
@@ -340,34 +422,22 @@
   }
 
   .messages-bubble-list {
-    padding: 14px;
+    padding: 12px 14px;
   }
 
   .messages-bubble {
     max-width: 86%;
-  }
-
-  .messages-image-btn,
-  .messages-video {
-    max-width: 200px;
-  }
-
-  .messages-video {
-    width: 200px;
-  }
-
-  .messages-file-card {
-    max-width: 230px;
-  }
-
-  .messages-pending-file,
-  .messages-file-error {
-    padding-left: 14px;
-    padding-right: 14px;
+    padding: 10px 12px;
   }
 
   .messages-input-bar {
-    padding: 10px 14px;
+    padding: 10px 12px;
+    min-height: 56px;
+    gap: 8px;
+  }
+  .messages-input-bar textarea,
+  .messages-input-bar button {
+    min-height: 40px;
   }
 
   /* ---------- 仓库 / 管理 ---------- */
@@ -395,9 +465,19 @@
   .admin-tabs {
     flex-wrap: wrap;
   }
+  .warehouse-tabs button,
+  .admin-tabs button {
+    min-height: 44px;
+    padding: 8px 14px;
+  }
 
   .warehouse-form-row {
     grid-template-columns: 1fr;
+  }
+  .warehouse-form-row input,
+  .warehouse-form-row select,
+  .warehouse-form-row button {
+    min-height: 44px;
   }
 
   .admin-add-bar {
@@ -406,21 +486,76 @@
 
   .admin-card-actions {
     flex-wrap: wrap;
+    gap: 8px;
+  }
+  .admin-card-actions button {
+    min-height: 40px;
+    min-width: 40px;
   }
 
   /* ---------- 弹窗 / 文件预览 ---------- */
   .modal {
-    width: calc(100vw - 28px);
-    max-width: 480px;
-    max-height: 88dvh;
+    width: calc(100vw - 16px);
+    max-width: none;
+    max-height: 86dvh;
     overflow-y: auto;
+    border-radius: 10px;
+  }
+
+  .modal-footer button {
+    min-height: 44px;
+    min-width: 44px;
   }
 
   .file-preview-overlay {
-    padding: 10px;
+    padding: 6px;
   }
 
   .file-preview-modal {
     height: min(78dvh, 100%);
+  }
+
+  /* ---------- Skip / 授权等全局按钮 ---------- */
+  button {
+    touch-action: manipulation;
+  }
+  button:active {
+    transform: scale(0.97);
+  }
+
+  /* 取消 :hover 样式的副作用——移动端 hover 不自然，强制 active 状态 */
+  .skip-btn:active,
+  .grant-btn:active {
+    transform: scale(0.96);
+  }
+}
+
+/* ============ < 500px：手机竖屏特化 ============ */
+@media (max-width: 500px) {
+  :root {
+    --header-h: 52px;
+  }
+  .nav-btn {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+  }
+  .nav-divider {
+    display: none;
+  }
+  .content-row {
+    padding: 8px 8px 80px;
+    gap: 10px;
+  }
+  .module-card {
+    padding: 12px;
+  }
+  .map-strip {
+    height: 72px;
+    padding: 6px 12px;
+  }
+  .center-space {
+    height: 22vh;
+    min-height: 120px;
   }
 }
