@@ -1760,6 +1760,124 @@
     min-height: 280px;
     background: #040605;
     border-bottom: 1px solid rgba(80, 220, 160, 0.2);
+    order: 0;                   /* 桌面端 body:row，order=1 才在右侧 */
+  }
+
+  /* ── 抽屉区：简介+基地+企业（Canvas 下方，垂直堆叠）── */
+  /* 桌面端 wm-left-panel 在左 (order: -1) ，wm-detail 在右 (order: 2)  */
+  /* 移动端：wm-body flex-direction: column → order 全部按顺序往下排 */
+  .wm-left-panel {
+    order: 1;
+    flex: 0 0 auto;             /* 不再占固定比例，让内容撑开 */
+    width: 100%;
+    min-width: 0;
+    border-right: none;
+    border-bottom: 1px solid rgba(80, 220, 160, 0.12);
+    background: #050a08;
+    position: relative;
+    max-height: none;
+  }
+
+  /* ★ 企业面板：从右侧跳下来变成抽屉，和基地列表 Tab 切换 */
+  .wm-detail {
+    order: 2;                   /* Canvas(0) → Left(1) → Detail(2) */
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    max-height: none;
+    border-left: none;
+    border-top: 1px solid rgba(80, 220, 160, 0.12);
+    background: #050a08;
+    padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .wm-detail-head {
+    padding: 10px 12px 8px;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 44px;
+    border-bottom: 1px solid rgba(80, 220, 160, 0.15);
+    background: linear-gradient(180deg, rgba(80,220,160,0.08), transparent);
+    margin: -8px -12px 0;         /* 抵消 detail 的 padding */
+    padding-left: 14px;
+    padding-right: 14px;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+  .wm-detail-flag { font-size: 18px; width: 22px; height: 22px; }
+  .wm-detail-name { font-size: 15px; letter-spacing: 1px; }
+  .wm-detail-name-en { font-size: 10px; display: none; }
+  .wm-detail-stats { margin-left: auto; }
+  .wm-detail-count { font-size: 11px; padding: 2px 8px; }
+  .wm-detail-count-user { display: none; }   /* 手机上简化 */
+
+  .wm-detail-list {
+    padding: 6px 0;
+  }
+
+  .wm-category-section { margin-bottom: 8px; }
+  .wm-category-head {
+    padding: 6px 2px;
+    font-size: 11px;
+  }
+  .wm-category-label { font-size: 11px; letter-spacing: 0.06em; }
+  .wm-category-line { flex: 0 0 14px; }
+  .wm-category-count { font-size: 10px; }
+
+  .wm-enterprise {
+    padding: 10px 12px;
+    min-height: 56px;
+    border-bottom: 1px solid rgba(80,220,160,0.06);
+    border-left: 2px solid transparent;
+    border-top: 1px solid transparent;
+    border-right: 1px solid transparent;
+    border-radius: 6px;
+    margin-bottom: 2px;
+    background: rgba(5, 15, 10, 0.6);
+  }
+  .wm-enterprise:active {
+    background: rgba(80, 220, 160, 0.1);
+    border-left-color: var(--brass);
+  }
+  .wm-enterprise-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+  .wm-enterprise-name { font-size: 13px; }
+  .wm-category-tag { font-size: 9px; padding: 1px 6px; }
+  .wm-enterprise-name-en { font-size: 10px; }
+  .wm-enterprise-desc {
+    font-size: 11.5px;
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .wm-enterprise-link {
+    font-size: 11px;
+    padding-top: 4px;
+  }
+
+  /* 空状态（没选国家时） */
+  .wm-detail-empty {
+    padding: 24px 16px;
+  }
+  .wm-empty-countries {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+  .wm-empty-chip {
+    min-height: 40px;
+    padding: 6px 10px;
+    font-size: 12px;
   }
   .wm-globe-wrap,
   .wm-globe {
@@ -1795,25 +1913,9 @@
   }
 
   /* ── Canvas 下方：底部抽屉区 ── */
-  /* 右侧企业详情 → 折叠隐藏（太挤），数字只保留在 header */
-  .wm-detail {
-    display: none !important;
-  }
+  /* 企业面板在上面 wm-detail (order:2) 已经定义：100% 宽，列表单栏 */
 
-  /* 左侧面板 = Canvas 下的 Tab 切换抽屉 */
-  .wm-left-panel {
-    flex: 1 1 auto;
-    width: 100%;
-    min-width: 0;
-    border-right: none;
-    border-bottom: none;
-    background: #050a08;
-    max-height: none;
-    overflow: hidden;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-  }
+  /* 左侧面板 = Canvas 下的第一块 */
   .wm-left-inner {
     min-width: 0;
     width: 100%;
