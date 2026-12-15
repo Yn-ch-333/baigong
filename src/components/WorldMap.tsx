@@ -1712,7 +1712,7 @@ export default function WorldMap({ onClose, users }: WorldMapProps) {
   }, [selected, users])
 
   return (
-    <div className="wm-overlay" role="dialog" aria-modal="true" aria-label="全球工业技术交流网络">
+    <div className={`wm-overlay${isMobile ? ' wm-mobile' : ''}`} role="dialog" aria-modal="true" aria-label="全球工业技术交流网络">
       <div className={`wm-container${isMobile ? ' wm-mobile' : ''}`}>
         {/* Header */}
         <header className="wm-header">

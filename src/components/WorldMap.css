@@ -1718,6 +1718,16 @@
   .wm-container { border-radius: 6px; }
 }
 
+/* ★ 核心：overlay 手机端真全屏（直接 class 选择器，Android 兼容） */
+.wm-overlay.wm-mobile {
+  padding: 0;
+  background: #000;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  align-items: stretch;
+  justify-content: center;
+}
+
 /* ── 核心：isMobile 时整个 container 是全新 App ── */
 .wm-container.wm-mobile {
   border: none;
@@ -1730,15 +1740,6 @@
   flex-direction: column;
   animation: none;
 }
-
-/* ── wm-overlay：全屏黑底 ── */
-.wm-container.wm-mobile + .wm-overlay,
-.wm-overlay:has(.wm-container.wm-mobile) {
-  padding: 0;
-  background: #000;
-  backdrop-filter: none;
-}
-.wm-container.wm-mobile { /* 冗余保底 */ }
 
 /* ── Header：精简到极致 ── */
 .wm-container.wm-mobile .wm-header {
@@ -2087,12 +2088,16 @@
 .wm-container.wm-mobile .wm-country-label-en { display: none; }
 
 /* ── Hub 企业详情弹层（手机从底部滑上来） ── */
-.wm-container.wm-mobile .wm-hub-modal {
+.wm-overlay.wm-mobile .wm-hub-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
   padding: 0;
   align-items: flex-end;
   justify-content: flex-end;
+  background: rgba(0, 0, 0, 0.7);
 }
-.wm-container.wm-mobile .wm-hub-card {
+.wm-overlay.wm-mobile .wm-hub-card {
   width: 100%;
   max-width: none;
   margin: 0;
@@ -2104,7 +2109,7 @@
   from { transform: translateY(100%); opacity: 0.5; }
   to   { transform: translateY(0); opacity: 1; }
 }
-.wm-container.wm-mobile .wm-hub-close {
+.wm-overlay.wm-mobile .wm-hub-close {
   width: 44px;
   height: 44px;
   font-size: 20px;
@@ -2114,12 +2119,16 @@
 }
 
 /* ── 基地弹层（全屏 100vw × 92dvh，slideUp） ── */
-.wm-container.wm-mobile .wm-base-modal {
+.wm-overlay.wm-mobile .wm-base-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
   padding: 0;
   align-items: stretch;
   justify-content: flex-end;
+  background: rgba(0, 0, 0, 0.75);
 }
-.wm-container.wm-mobile .wm-base-card {
+.wm-overlay.wm-mobile .wm-base-card {
   min-width: 100vw !important;
   max-width: 100vw !important;
   width: 100vw !important;
@@ -2130,12 +2139,12 @@
   max-height: 92dvh;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  padding-bottom: 0;
   animation: wmSlideUp 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  overflow: hidden;            /* 外层不滚 */
 }
-.wm-container.wm-mobile .wm-base-hud-header {
+/* header + photo 固定在顶，不随内容滚动 */
+.wm-overlay.wm-mobile .wm-base-hud-header {
   padding: 10px 14px;
   min-height: 48px;
   flex: 0 0 auto;
@@ -2143,24 +2152,35 @@
   top: 0;
   z-index: 5;
   background: rgba(5, 10, 8, 0.95);
+  backdrop-filter: blur(4px);
 }
-.wm-container.wm-mobile .wm-base-close-btn {
+.wm-overlay.wm-mobile .wm-base-close-btn {
   width: 40px;
   height: 40px;
 }
-.wm-container.wm-mobile .wm-base-photo {
-  flex: 0 0 auto;
+.wm-overlay.wm-mobile .wm-base-photo {
+  flex: 0 0 180px;              /* 固定高度，不随滚动移动 */
   height: 180px;
+  position: relative;
+  border-bottom: 1px solid rgba(80, 220, 160, 0.1);
 }
-.wm-container.wm-mobile .wm-base-facts {
+/* ★ 只有 photo 下面的内容滚动 */
+.wm-overlay.wm-mobile .wm-base-card > :not(.wm-base-hud-header):not(.wm-base-photo) {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+.wm-overlay.wm-mobile .wm-base-facts {
   grid-template-columns: 1fr;
   margin: 8px 12px 0;
   padding: 12px;
   border-radius: 8px;
   background: rgba(80,220,160,0.06);
 }
-.wm-container.wm-mobile .wm-base-photo-prev,
-.wm-container.wm-mobile .wm-base-photo-next {
+.wm-overlay.wm-mobile .wm-base-photo-prev,
+.wm-overlay.wm-mobile .wm-base-photo-next {
   width: 44px;
   height: 44px;
   font-size: 20px;
