@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '../types'
 import { avatarUrl } from '../fileStore'
 import { WORLD_MAP_PATH } from '../data/worldPath'
@@ -32,6 +32,7 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
   const timersRef = useRef<number[]>([])
   const onEnterRef = useRef(onEnter)
   onEnterRef.current = onEnter
+  const audioRef = useRef<{ ac: AudioContext; master: GainNode } | null>(null)
 
   const identityName = user?.name ?? '访客'
   const identityId = user?.id ?? 'BG-GUEST'
@@ -50,100 +51,106 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
     { key: 's6', zh: '欢迎回来',       en: 'WELCOME BACK',             hold: 1400, state: 'idle', showIdentity: true },
   ]), [boundCountry])
 
-  /* ── 点阵面具（Canvas）：真实人脸高度场 → 深度点云 ── */
-  const maskCanvasRef = useRef<HTMLCanvasElement>(null)
 
+  /* ── 音效：Web Audio 实时合成（无需外部音频文件） ── */
   useEffect(() => {
-    const canvas = maskCanvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    const W = canvas.width
-    const H = canvas.height
-    ctx.clearRect(0, 0, W, H)
+    const Ctor = (window.AudioContext || (window as any).webkitAudioContext) as typeof AudioContext | undefined
+    if (!Ctor) return
+    const ac = new Ctor()
+    const master = ac.createGain()
+    master.gain.value = 0
+    master.connect(ac.destination)
 
-    const g = (u: number, v: number, cu: number, cv: number, su: number, sv: number) => {
-      const du = (u - cu) / su
-      const dv = (v - cv) / sv
-      return Math.exp(-(du * du + dv * dv))
+    // 低频环境底噪（drone）
+    const lp = ac.createBiquadFilter()
+    lp.type = 'lowpass'
+    lp.frequency.value = 460
+    const dg = ac.createGain()
+    dg.gain.value = 0.3
+    const o1 = ac.createOscillator()
+    o1.type = 'sine'
+    o1.frequency.value = 54
+    const o2 = ac.createOscillator()
+    o2.type = 'triangle'
+    o2.frequency.value = 81
+    o1.connect(lp)
+    o2.connect(lp)
+    lp.connect(dg)
+    dg.connect(master)
+    o1.start()
+    o2.start()
+
+    // 缓慢起伏（LFO）
+    const lfo = ac.createOscillator()
+    lfo.frequency.value = 0.12
+    const lfoGain = ac.createGain()
+    lfoGain.gain.value = 0.09
+    lfo.connect(lfoGain)
+    lfoGain.connect(dg.gain)
+    lfo.start()
+
+    audioRef.current = { ac, master }
+
+    // 浏览器要求用户交互后才能出声：首次点击/按键时解锁并淡入
+    const unlock = () => {
+      if (ac.state === 'suspended') ac.resume().catch(() => {})
+      const t = ac.currentTime
+      master.gain.cancelScheduledValues(t)
+      master.gain.setValueAtTime(master.gain.value, t)
+      master.gain.linearRampToValueAtTime(0.2, t + 1.6)
     }
+    window.addEventListener('pointerdown', unlock)
+    window.addEventListener('keydown', unlock)
+    // 尝试立即播放（部分浏览器允许）
+    ac.resume().then(() => {
+      const t = ac.currentTime
+      master.gain.setValueAtTime(0, t)
+      master.gain.linearRampToValueAtTime(0.2, t + 2.5)
+    }).catch(() => {})
 
-    // 脸型：颅骨椭圆 ∪ 下颌椭圆
-    const inFace = (u: number, v: number) => {
-      const head = (u / 0.74) ** 2 + ((v + 0.10) / 0.80) ** 2 <= 1
-      const jaw = (u / 0.55) ** 2 + ((v - 0.58) / 0.44) ** 2 <= 1
-      return head || jaw
-    }
-
-    // 高度场 0..1（眼窝/嘴缝 凹陷，鼻梁/颧骨/下巴 隆起）
-    const heightAt = (u: number, v: number) => {
-      let h = 0.30
-      // 颅骨球面
-      h += 0.26 * Math.sqrt(Math.max(0, 1 - (u / 0.74) ** 2 - ((v + 0.10) / 0.82) ** 2))
-      // 额头
-      h += 0.13 * g(u, v, 0, -0.56, 0.46, 0.20)
-      // 眉骨
-      h += 0.17 * g(u, v, -0.31, -0.30, 0.23, 0.085)
-      h += 0.17 * g(u, v, 0.31, -0.30, 0.23, 0.085)
-      // 眼窝（强凹陷 → 点消失成黑洞）
-      h -= 0.52 * g(u, v, -0.31, -0.13, 0.165, 0.095)
-      h -= 0.52 * g(u, v, 0.31, -0.13, 0.165, 0.095)
-      // 鼻梁
-      h += 0.42 * g(u, v, 0, -0.04, 0.072, 0.24)
-      // 鼻头
-      h += 0.26 * g(u, v, 0, 0.17, 0.10, 0.075)
-      // 鼻翼
-      h += 0.15 * g(u, v, -0.11, 0.19, 0.055, 0.055)
-      h += 0.15 * g(u, v, 0.11, 0.19, 0.055, 0.055)
-      // 人中
-      h += 0.08 * g(u, v, 0, 0.32, 0.045, 0.05)
-      // 嘴缝（凹陷）
-      h -= 0.26 * g(u, v, 0, 0.42, 0.185, 0.032)
-      // 下唇
-      h += 0.13 * g(u, v, 0, 0.50, 0.15, 0.05)
-      // 颧骨
-      h += 0.15 * g(u, v, -0.55, 0.08, 0.19, 0.15)
-      h += 0.15 * g(u, v, 0.55, 0.08, 0.19, 0.15)
-      // 下巴
-      h += 0.20 * g(u, v, 0, 0.76, 0.21, 0.13)
-      // 下颌阴影
-      h -= 0.10 * g(u, v, 0, 0.94, 0.42, 0.10)
-      return Math.max(0, Math.min(1, h))
-    }
-
-    const step = 4
-    const nU = 0.95
-    const nV = 1.02
-    const toX = (u: number) => W / 2 + (u / nU) * (W / 2)
-    const toY = (v: number) => H / 2 + (v / nV) * (H / 2)
-    const dU = (step / (W / 2)) * nU
-    const dV = (step / (H / 2)) * nV
-
-    for (let v = -nV; v <= nV; v += dV) {
-      for (let u = -nU; u <= nU; u += dU) {
-        if (!inFace(u, v)) continue
-        const eps = 0.022
-        const isEdge =
-          !inFace(u + eps, v) || !inFace(u - eps, v) ||
-          !inFace(u, v + eps) || !inFace(u, v - eps)
-        const h = heightAt(u, v)
-        let r = 0.55 + h * 1.35
-        let a = 0.10 + h * 0.92
-        if (isEdge) {
-          r = Math.max(r, 1.2)
-          a = 1
-        }
-        // 深凹陷处留空（形成眼窝、嘴缝的黑洞感）
-        if (a < 0.15 && !isEdge) continue
-        ctx.beginPath()
-        ctx.arc(toX(u), toY(v), r, 0, Math.PI * 2)
-        ctx.fillStyle = h > 0.70 || isEdge
-          ? `rgba(234,255,243,${a.toFixed(3)})`
-          : `rgba(140,240,190,${(a * 0.9).toFixed(3)})`
-        ctx.fill()
-      }
+    return () => {
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+      try { o1.stop(); o2.stop(); lfo.stop() } catch { /* ignore */ }
+      ac.close().catch(() => {})
+      audioRef.current = null
     }
   }, [])
+
+  /* ── 每句简报一个提示音 ── */
+  useEffect(() => {
+    if (step < 0) return
+    const a = audioRef.current
+    if (!a || a.ac.state !== 'running') return
+    const { ac, master } = a
+    const tone = (f: number, dur: number, type: OscillatorType = 'sine', vol = 0.16, delay = 0) => {
+      const t0 = ac.currentTime + delay
+      const o = ac.createOscillator()
+      const g = ac.createGain()
+      o.type = type
+      o.frequency.setValueAtTime(f, t0)
+      g.gain.setValueAtTime(0, t0)
+      g.gain.linearRampToValueAtTime(vol, t0 + 0.012)
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+      o.connect(g)
+      g.connect(master)
+      o.start(t0)
+      o.stop(t0 + dur + 0.03)
+    }
+    switch (step) {
+      case 0: tone(880, 0.16); break
+      case 1: tone(660, 0.18); tone(990, 0.12, 'sine', 0.1, 0.13); break
+      case 2: tone(784, 0.12); tone(1175, 0.22, 'sine', 0.16, 0.1); break
+      case 3: tone(740, 0.16); break
+      case 4: tone(880, 0.14); tone(1109, 0.18, 'sine', 0.13, 0.09); break
+      case 5: tone(1046, 0.2); tone(1318, 0.24, 'sine', 0.12, 0.1); break
+      case 6:
+        tone(523, 0.5, 'sine', 0.13)
+        tone(659, 0.5, 'sine', 0.11, 0.02)
+        tone(784, 0.6, 'sine', 0.11, 0.05)
+        break
+    }
+  }, [step])
 
   /* ── 时钟（左下角 22:39:36:02 风格） ── */
   useEffect(() => {
@@ -221,7 +228,7 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
   }
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') handleSkip() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Enter') handleSkip() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
@@ -440,7 +447,7 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
               {/* ── 点阵面具（黑框内 · 极慢正面摆动）── */}
               <div className="ev-mask-stage">
                 <div className="ev-mask-rotator">
-                  <canvas ref={maskCanvasRef} className="ev-mask-canvas" width={340} height={430} />
+                  <img src="/face-dots.png" alt="" className="ev-mask-canvas" draggable={false} />
                 </div>
               </div>
               {/* 水平扫描细纹理 */}
@@ -449,8 +456,8 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
               <div className="ev-face-grid" />
               {/* 扫描带（上下移动）*/}
               <div className="ev-face-scanbar" />
-              {/* 人脸检测框 + 关键点（核验阶段显示）*/}
-              {step >= 1 && (
+              {/* 人脸检测框 + 关键点（覆盖在图片上层）*/}
+              {step >= 0 && (
                 <div className="ev-face-detect">
                   <span className="ev-detect-corner tl" />
                   <span className="ev-detect-corner tr" />
@@ -664,7 +671,7 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
               </div>
             </div>
             <button className="ev-skip" onClick={handleSkip} type="button">
-              SKIP <span className="ev-skip-hint">ESC</span>
+              SKIP <span className="ev-skip-hint">ENTER</span>
             </button>
           </div>
         </main>
