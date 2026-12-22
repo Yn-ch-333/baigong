@@ -342,8 +342,40 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
               </span>
             </div>
             <div className="ev-holo-frame">
-              {/* 侧面人脸线框（严格按图2：朝右侧面轮廓，密集横线组成） */}
-              <svg viewBox="0 0 200 240" className="ev-holo-svg">
+              {/* ── 真实人脸照片（黑框内实体渲染）+ 扫描动画 ── */}
+              <img
+                src="/face.jpg"
+                alt=""
+                className="ev-face-img"
+                draggable={false}
+              />
+              {/* 深色/绿色调滤镜层 */}
+              <div className="ev-face-tint" />
+              {/* 水平扫描细纹理 */}
+              <div className="ev-face-scanlines" />
+              {/* 网格 */}
+              <div className="ev-face-grid" />
+              {/* 扫描带（上下移动）*/}
+              <div className="ev-face-scanbar" />
+              {/* 人脸检测框 + 关键点（核验阶段显示）*/}
+              {step >= 1 && (
+                <div className="ev-face-detect">
+                  <span className="ev-detect-corner tl" />
+                  <span className="ev-detect-corner tr" />
+                  <span className="ev-detect-corner bl" />
+                  <span className="ev-detect-corner br" />
+                  <span className="ev-detect-label">FACE DETECTED</span>
+                  {/* 关键点：左眼/右眼/鼻/嘴 */}
+                  <span className="ev-detect-pt" style={{ left: '36%', top: '35%' }} />
+                  <span className="ev-detect-pt" style={{ left: '62%', top: '35%' }} />
+                  <span className="ev-detect-pt" style={{ left: '49%', top: '50%' }} />
+                  <span className="ev-detect-pt" style={{ left: '47%', top: '62%' }} />
+                </div>
+              )}
+              {/* 暗角 */}
+              <div className="ev-face-vignette" />
+              {/* 已废弃的线稿（保留结构占位，不渲染） */}
+              <svg viewBox="0 0 200 240" className="ev-holo-svg ev-holo-svg-legacy" style={{ display: 'none' }}>
                 <defs>
                   {/* 真实侧面人脸轮廓（朝右，基于解剖学比例：
                       头顶/后脑/额头/眉毛/眼窝/鼻梁/鼻尖/鼻底/人中/上下唇/唇下凹/下巴/颈部） */}
@@ -550,25 +582,120 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
           <section className="ev-panel ev-panel-geo">
             <div className="ev-panel-title">GEOMETRY FRAME</div>
             <div className="ev-geo-frame">
-              {/* 几何图形扫描（旋转的多边形） */}
-              <svg viewBox="0 0 200 200" className="ev-geo-svg">
-                <g transform="translate(100,100)">
-                  {Array.from({ length: 3 }).map((_, i) => (
-                    <polygon key={i}
-                      points="0,-60 52,-30 52,30 0,60 -52,30 -52,-30"
-                      fill="none"
-                      stroke={i === 0 ? '#64ffa0' : 'rgba(80,220,160,0.4)'}
-                      strokeWidth={i === 0 ? 1.2 : 0.6}
-                      transform={`rotate(${i * 30}) scale(${1 - i * 0.2})`}>
-                      <animateTransform attributeName="transform" type="rotate"
-                        values={`${i * 30} ${0} ${0};${i * 30 + 360} ${0} ${0}`}
-                        dur={`${8 + i * 2}s`} repeatCount="indefinite" />
-                    </polygon>
+              {/* 老式履带拖拉机工程图纸线稿（白色线条 · 黑底） */}
+              <svg viewBox="0 0 320 205" className="ev-geo-svg" preserveAspectRatio="xMidYMid meet">
+                <g stroke="#e6f7ea" fill="none" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
+                  {/* ── 履带总成 ── */}
+                  <path d="M 36 150 L 286 150 Q 298 150 298 162 L 298 170 Q 298 186 282 186 L 48 186 Q 32 186 32 170 L 32 162 Q 32 150 36 150 Z" />
+                  {/* 履带齿（底部） */}
+                  {Array.from({ length: 26 }).map((_, i) => (
+                    <line key={`t${i}`} x1={44 + i * 9.4} y1="186" x2={44 + i * 9.4} y2="191" strokeWidth="0.8" />
                   ))}
-                  {/* 中心点 */}
-                  <circle r="4" fill="#64ffa0">
-                    <animate attributeName="r" values="4;6;4" dur="2s" repeatCount="indefinite" />
-                  </circle>
+                  {/* 履带横向纹 */}
+                  {[156, 161, 179].map((y, i) => (
+                    <line key={`tr${i}`} x1="36" y1={y} x2="294" y2={y} strokeWidth="0.5" opacity="0.6" />
+                  ))}
+
+                  {/* 驱动轮（后） */}
+                  <circle cx="60" cy="168" r="17" />
+                  <circle cx="60" cy="168" r="11" />
+                  <circle cx="60" cy="168" r="4.5" />
+                  {Array.from({ length: 6 }).map((_, i) => {
+                    const a = (i * Math.PI * 2) / 6
+                    return <line key={`sp${i}`} x1={60 + Math.cos(a) * 5} y1={168 + Math.sin(a) * 5}
+                      x2={60 + Math.cos(a) * 10} y2={168 + Math.sin(a) * 10} strokeWidth="0.7" />
+                  })}
+                  {/* 导向轮（前） */}
+                  <circle cx="272" cy="168" r="14" />
+                  <circle cx="272" cy="168" r="7" />
+                  <circle cx="272" cy="168" r="3" />
+                  {/* 负重轮 ×5 */}
+                  {[98, 128, 158, 188, 218].map((cx, i) => (
+                    <g key={`rw${i}`}>
+                      <circle cx={cx} cy="174" r="10.5" />
+                      <circle cx={cx} cy="174" r="4" />
+                      <line x1={cx - 4} y1="174" x2={cx + 4} y2="174" strokeWidth="0.7" />
+                      <line x1={cx} y1="170" x2={cx} y2="178" strokeWidth="0.7" />
+                    </g>
+                  ))}
+                  {/* 悬挂弹簧 */}
+                  {[113, 143, 173, 203].map((cx, i) => (
+                    <path key={`spg${i}`} d={`M ${cx} 158 L ${cx} 168`} strokeWidth="0.6" opacity="0.7" />
+                  ))}
+
+                  {/* ── 车架 ── */}
+                  <path d="M 34 150 L 300 150 L 300 136 L 34 136 Z" />
+                  <line x1="34" y1="143" x2="300" y2="143" strokeWidth="0.5" opacity="0.5" />
+
+                  {/* ── 发动机舱（车头）── */}
+                  <rect x="42" y="64" width="108" height="72" rx="3" />
+                  {/* 散热格栅 */}
+                  <rect x="56" y="88" width="80" height="34" rx="2" strokeWidth="0.8" />
+                  {Array.from({ length: 6 }).map((_, c) =>
+                    Array.from({ length: 3 }).map((_, r) => (
+                      <rect key={`g${c}-${r}`} x={59 + c * 13} y={92 + r * 10} width="9" height="7"
+                        strokeWidth="0.55" opacity="0.85" />
+                    ))
+                  )}
+                  {/* 车灯 */}
+                  <circle cx="52" cy="76" r="4.5" />
+                  <circle cx="52" cy="76" r="1.6" fill="#e6f7ea" />
+                  {/* 前罩斜边 */}
+                  <path d="M 42 64 L 34 78 L 34 120" strokeWidth="0.8" />
+
+                  {/* ── 排气管 ── */}
+                  <rect x="106" y="30" width="7" height="34" />
+                  <ellipse cx="109.5" cy="29" rx="5" ry="2.4" />
+                  {/* 烟囱 */}
+                  <rect x="80" y="38" width="6" height="26" />
+                  <ellipse cx="83" cy="37" rx="4.2" ry="2" />
+
+                  {/* ── 驾驶室 ── */}
+                  <path d="M 150 136 L 150 46 Q 150 40 158 40 L 266 40 Q 274 40 274 46 L 274 136 Z" />
+                  {/* 车顶线 */}
+                  <line x1="150" y1="46" x2="274" y2="46" strokeWidth="0.7" opacity="0.7" />
+                  {/* 前窗 */}
+                  <rect x="160" y="56" width="44" height="46" rx="2" />
+                  {/* 后窗 */}
+                  <rect x="212" y="56" width="46" height="46" rx="2" />
+                  {/* 窗框分隔 */}
+                  <line x1="204" y1="46" x2="204" y2="136" strokeWidth="0.7" />
+                  {/* 车门扶手 */}
+                  <line x1="186" y1="110" x2="200" y2="110" strokeWidth="0.8" />
+                  {/* 车顶把手 */}
+                  <path d="M 196 40 L 196 36 L 220 36 L 220 40" strokeWidth="0.7" />
+
+                  {/* ── 牵引装置 ── */}
+                  <path d="M 300 140 L 310 140 L 312 146 L 306 150 L 300 148" strokeWidth="0.8" />
+                  <circle cx="308" cy="144" r="1.8" strokeWidth="0.7" />
+
+                  {/* ── 标注引出线 ── */}
+                  <line x1="274" y1="66" x2="296" y2="56" strokeWidth="0.5" opacity="0.75" />
+                  <line x1="296" y1="56" x2="316" y2="56" strokeWidth="0.5" opacity="0.75" />
+                  <line x1="150" y1="118" x2="120" y2="128" strokeWidth="0.5" opacity="0.55" />
+                  <line x1="120" y1="128" x2="96" y2="128" strokeWidth="0.5" opacity="0.55" />
+                  <line x1="292" y1="176" x2="306" y2="186" strokeWidth="0.5" opacity="0.7" />
+                  <line x1="306" y1="186" x2="318" y2="186" strokeWidth="0.5" opacity="0.7" />
+
+                  {/* ── 底部尺寸线 ── */}
+                  <line x1="32" y1="197" x2="298" y2="197" strokeWidth="0.5" opacity="0.7" />
+                  <line x1="32" y1="193" x2="32" y2="201" strokeWidth="0.5" opacity="0.7" />
+                  <line x1="298" y1="193" x2="298" y2="201" strokeWidth="0.5" opacity="0.7" />
+
+                  {/* ── 地面剖面 ── */}
+                  <line x1="10" y1="202" x2="312" y2="202" strokeWidth="0.6" opacity="0.8" />
+                  {Array.from({ length: 30 }).map((_, i) => (
+                    <line key={`gr${i}`} x1={12 + i * 10} y1="202" x2={4 + i * 10} y2="209"
+                      strokeWidth="0.45" opacity="0.55" />
+                  ))}
+                </g>
+
+                {/* 文字标注（白色） */}
+                <g fill="#e6f7ea" fontFamily="monospace" fontSize="4.6" letterSpacing="0.4">
+                  <text x="297" y="54">CABIN ASSY.</text>
+                  <text x="99" y="127">ENGINE BLOCK</text>
+                  <text x="307" y="184">TRACK LINK</text>
+                  <text x="158" y="196">L = 2650 mm</text>
                 </g>
               </svg>
             </div>
