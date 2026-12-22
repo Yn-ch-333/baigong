@@ -50,54 +50,99 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
     { key: 's6', zh: '欢迎回来',       en: 'WELCOME BACK',             hold: 1400, state: 'idle', showIdentity: true },
   ]), [boundCountry])
 
-  /* ── 点阵面具：高度场生成深度点云（眼窝凹陷 / 鼻梁隆起 / 颧骨 / 嘴部凹陷 / 下巴） ── */
-  const maskDots = useMemo(() => {
-    const gauss = (u: number, v: number, cu: number, cv: number, su: number, sv: number) => {
+  /* ── 点阵面具（Canvas）：真实人脸高度场 → 深度点云 ── */
+  const maskCanvasRef = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const canvas = maskCanvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    const W = canvas.width
+    const H = canvas.height
+    ctx.clearRect(0, 0, W, H)
+
+    const g = (u: number, v: number, cu: number, cv: number, su: number, sv: number) => {
       const du = (u - cu) / su
       const dv = (v - cv) / sv
       return Math.exp(-(du * du + dv * dv))
     }
-    const heightAt = (u: number, v: number) => {
-      const r2 = u * u + v * v
-      if (r2 >= 1) return 0
-      // 基础球面隆起
-      let h = Math.sqrt(1 - r2) * 0.5
-      // 眼窝（凹陷）
-      h -= 0.40 * gauss(u, v, -0.42, -0.16, 0.25, 0.13)
-      h -= 0.40 * gauss(u, v, 0.42, -0.16, 0.25, 0.13)
-      // 眉骨
-      h += 0.15 * gauss(u, v, -0.42, -0.31, 0.28, 0.09)
-      h += 0.15 * gauss(u, v, 0.42, -0.31, 0.28, 0.09)
-      // 鼻梁 + 鼻头
-      h += 0.38 * gauss(u, v, 0, 0.00, 0.09, 0.28)
-      h += 0.20 * gauss(u, v, 0, 0.17, 0.12, 0.07)
-      // 嘴部（凹陷）
-      h -= 0.20 * gauss(u, v, 0, 0.40, 0.26, 0.07)
-      // 颧骨
-      h += 0.13 * gauss(u, v, -0.60, 0.05, 0.20, 0.15)
-      h += 0.13 * gauss(u, v, 0.60, 0.05, 0.20, 0.15)
-      // 下巴
-      h += 0.15 * gauss(u, v, 0, 0.65, 0.20, 0.13)
-      return h
+
+    // 脸型：颅骨椭圆 ∪ 下颌椭圆
+    const inFace = (u: number, v: number) => {
+      const head = (u / 0.74) ** 2 + ((v + 0.10) / 0.80) ** 2 <= 1
+      const jaw = (u / 0.55) ** 2 + ((v - 0.58) / 0.44) ** 2 <= 1
+      return head || jaw
     }
-    const dots: { x: number; y: number; r: number; o: number }[] = []
-    const cx = 100, cy = 118, rx = 63, ry = 99
-    const step = 3.4
-    for (let y = cy - ry; y <= cy + ry; y += step) {
-      for (let x = cx - rx; x <= cx + rx; x += step) {
-        const u = (x - cx) / rx
-        const v = (y - cy) / ry
-        const d = u * u + v * v
-        if (d > 1) continue
+
+    // 高度场 0..1（眼窝/嘴缝 凹陷，鼻梁/颧骨/下巴 隆起）
+    const heightAt = (u: number, v: number) => {
+      let h = 0.30
+      // 颅骨球面
+      h += 0.26 * Math.sqrt(Math.max(0, 1 - (u / 0.74) ** 2 - ((v + 0.10) / 0.82) ** 2))
+      // 额头
+      h += 0.13 * g(u, v, 0, -0.56, 0.46, 0.20)
+      // 眉骨
+      h += 0.17 * g(u, v, -0.31, -0.30, 0.23, 0.085)
+      h += 0.17 * g(u, v, 0.31, -0.30, 0.23, 0.085)
+      // 眼窝（强凹陷 → 点消失成黑洞）
+      h -= 0.52 * g(u, v, -0.31, -0.13, 0.165, 0.095)
+      h -= 0.52 * g(u, v, 0.31, -0.13, 0.165, 0.095)
+      // 鼻梁
+      h += 0.42 * g(u, v, 0, -0.04, 0.072, 0.24)
+      // 鼻头
+      h += 0.26 * g(u, v, 0, 0.17, 0.10, 0.075)
+      // 鼻翼
+      h += 0.15 * g(u, v, -0.11, 0.19, 0.055, 0.055)
+      h += 0.15 * g(u, v, 0.11, 0.19, 0.055, 0.055)
+      // 人中
+      h += 0.08 * g(u, v, 0, 0.32, 0.045, 0.05)
+      // 嘴缝（凹陷）
+      h -= 0.26 * g(u, v, 0, 0.42, 0.185, 0.032)
+      // 下唇
+      h += 0.13 * g(u, v, 0, 0.50, 0.15, 0.05)
+      // 颧骨
+      h += 0.15 * g(u, v, -0.55, 0.08, 0.19, 0.15)
+      h += 0.15 * g(u, v, 0.55, 0.08, 0.19, 0.15)
+      // 下巴
+      h += 0.20 * g(u, v, 0, 0.76, 0.21, 0.13)
+      // 下颌阴影
+      h -= 0.10 * g(u, v, 0, 0.94, 0.42, 0.10)
+      return Math.max(0, Math.min(1, h))
+    }
+
+    const step = 4
+    const nU = 0.95
+    const nV = 1.02
+    const toX = (u: number) => W / 2 + (u / nU) * (W / 2)
+    const toY = (v: number) => H / 2 + (v / nV) * (H / 2)
+    const dU = (step / (W / 2)) * nU
+    const dV = (step / (H / 2)) * nV
+
+    for (let v = -nV; v <= nV; v += dV) {
+      for (let u = -nU; u <= nU; u += dU) {
+        if (!inFace(u, v)) continue
+        const eps = 0.022
+        const isEdge =
+          !inFace(u + eps, v) || !inFace(u - eps, v) ||
+          !inFace(u, v + eps) || !inFace(u, v - eps)
         const h = heightAt(u, v)
-        // 轮廓边缘提亮，让面具外沿清晰
-        const edge = d > 0.86 ? 1.3 : 1
-        const r = Math.min(1.75, Math.max(0.42, (0.5 + h * 1.45) * edge))
-        const o = Math.min(1, Math.max(0.16, (0.22 + h * 1.05) * edge))
-        dots.push({ x: +x.toFixed(2), y: +y.toFixed(2), r: +r.toFixed(2), o: +o.toFixed(2) })
+        let r = 0.55 + h * 1.35
+        let a = 0.10 + h * 0.92
+        if (isEdge) {
+          r = Math.max(r, 1.2)
+          a = 1
+        }
+        // 深凹陷处留空（形成眼窝、嘴缝的黑洞感）
+        if (a < 0.15 && !isEdge) continue
+        ctx.beginPath()
+        ctx.arc(toX(u), toY(v), r, 0, Math.PI * 2)
+        ctx.fillStyle = h > 0.70 || isEdge
+          ? `rgba(234,255,243,${a.toFixed(3)})`
+          : `rgba(140,240,190,${(a * 0.9).toFixed(3)})`
+        ctx.fill()
       }
     }
-    return dots
   }, [])
 
   /* ── 时钟（左下角 22:39:36:02 风格） ── */
@@ -203,7 +248,7 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
         <header className="ev-top">
           <div className="ev-brand">
             <span className="ev-brand-mark" />
-            <span className="ev-brand-text">VIZOR</span>
+            <span className="ev-brand-text">百工</span>
             <span className="ev-brand-divider">/</span>
             <span className="ev-brand-sub">BAIGONG FORUM</span>
           </div>
@@ -395,18 +440,7 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
               {/* ── 点阵面具（黑框内 · 极慢正面摆动）── */}
               <div className="ev-mask-stage">
                 <div className="ev-mask-rotator">
-                  <svg viewBox="0 0 200 240" className="ev-mask-svg">
-                    {maskDots.map((d, i) => (
-                      <circle
-                        key={i}
-                        cx={d.x}
-                        cy={d.y}
-                        r={d.r}
-                        fill={d.r > 1.15 ? '#eafff3' : '#a6ffcf'}
-                        opacity={d.o}
-                      />
-                    ))}
-                  </svg>
+                  <canvas ref={maskCanvasRef} className="ev-mask-canvas" width={340} height={430} />
                 </div>
               </div>
               {/* 水平扫描细纹理 */}
