@@ -30,7 +30,7 @@
   user-select: none;
 }
 
-/* ── silk iframe 视觉核心 ── */
+/* ── silk iframe 视觉核心（可交互：让 silk 内部 hover HUD / 按钮 / 扫描都能用） ── */
 .entry-vizor-iframe {
   position: absolute;
   inset: 0;
@@ -38,7 +38,7 @@
   height: 100%;
   border: none;
   background: var(--ev-bg);
-  pointer-events: none;
+  pointer-events: auto;            /* ★ 开启交互：silk 内部 HUD / 悬停 / 拖拽都能用 */
   opacity: 0;
   animation: evFadeIn 900ms ease 200ms forwards;
 }
@@ -47,15 +47,20 @@
   to { opacity: 1; }
 }
 
-/* ── HUD 覆盖层 ── */
+/* ── HUD 覆盖层（pointer-events: none 让事件穿透到 iframe，按钮区域再 auto） ── */
 .entry-vizor-hud {
   position: absolute;
   inset: 0;
-  pointer-events: none;
+  pointer-events: none;            /* 默认穿透：让 silk iframe 接收鼠标 */
   display: flex;
   flex-direction: column;
   padding: 32px 40px;
   z-index: 2;
+}
+/* SKIP 按钮恢复可点 */
+.entry-vizor-hud .ev-bottom,
+.entry-vizor-hud .ev-skip {
+  pointer-events: auto;
 }
 
 /* ── 顶栏 ── */
@@ -112,19 +117,22 @@
 }
 .ev-meta-val { color: var(--ev-ink-dim); }
 
-/* ── 中央：用户身份（关键时刻显示） ── */
+/* ── 中央：用户身份（头像在上，ID/name/level 在下，垂直堆叠） ── */
 .ev-identity {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%) scale(0.85);
   display: flex;
+  flex-direction: column;          /* ★ 上下显示 */
   align-items: center;
-  gap: 28px;
+  justify-content: center;
+  gap: 18px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 450ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
   z-index: 5;
+  text-align: center;
 }
 .ev-identity-show {
   opacity: 1;
@@ -138,6 +146,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
 }
 .ev-avatar-img,
 .ev-avatar-svg {
@@ -167,8 +176,9 @@
 .ev-identity-text {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  text-align: left;
+  gap: 6px;
+  text-align: center;            /* ★ 居中（上下布局时文字也居中） */
+  align-items: center;
 }
 .ev-identity-id {
   font-size: 11px;

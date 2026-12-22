@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '../types'
 import { avatarUrl } from '../fileStore'
 import './Entry.css'
@@ -9,8 +9,8 @@ interface EntryProps {
   onEnter: () => void
 }
 
-/* 七句简报字幕（参考 vizor-dsh-suite mission briefing 节奏，本地化为百工语境）
-   s0 安全校验 → s1 身份核验 → s2 访问授权 → s3 节点上线 → s4 核心交接 → s5 进入完全自主 → s6 身份比对通过欢迎 */
+/* 七句简报字幕（vizor-dsh-suite mission briefing 节奏，本地化为百工语境）
+   s0 安全校验 → s1 身份核验 → s2 访问授权 → s3 节点上线(绑定国家) → s4 核心交接 → s5 进入集群网络 → s6 欢迎 */
 interface Line {
   key: string
   zh: string
@@ -19,16 +19,6 @@ interface Line {
   state: 'idle' | 'thinking' | 'speaking' | 'reading'
   showIdentity?: boolean   // 此句触发时显示 ID + 头像
 }
-
-const SCRIPT: Line[] = [
-  { key: 's0', zh: '安全校验中',   en: 'SECURITY CHECK',          hold: 1100, state: 'thinking' },
-  { key: 's1', zh: '身份核验中',   en: 'VERIFYING IDENTITY',      hold: 1100, state: 'thinking', showIdentity: true },
-  { key: 's2', zh: '访问已授权',   en: 'ACCESS GRANTED',          hold: 900,  state: 'speaking' },
-  { key: 's3', zh: '节点上线 · 杭州', en: 'NODE ONLINE · HANGZHOU', hold: 1000, state: 'reading' },
-  { key: 's4', zh: '核心交接完成', en: 'CORE HANDOVER COMPLETE',  hold: 1000, state: 'speaking' },
-  { key: 's5', zh: '进入完全自主模式', en: 'FULLY AUTONOMOUS MODE', hold: 1000, state: 'speaking' },
-  { key: 's6', zh: '欢迎回来',     en: 'WELCOME BACK',            hold: 1400, state: 'idle', showIdentity: true },
-]
 
 const SPEED = 1
 const ms = (base: number) => Math.round(base / SPEED)
@@ -47,8 +37,20 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
   const accessLevel = user?.role === 'admin' ? '管理员' : user ? '成员' : '访客'
   const userAvatarUrl = user?.avatar ? avatarUrl(user.avatar) : null
   const emblemOverrideUrl = settings?.emblem_override ? avatarUrl(settings.emblem_override) : null
+  const boundCountry = user?.country?.trim() || '未绑定'
 
-  /* ── 1) iframe 加载完成后注入 CSS 隐藏 silk 自带 HUD，并发初始握手 ── */
+  /* ── 脚本：节点上线取用户绑定国家；s5 改成"进入集群网络" ── */
+  const SCRIPT: Line[] = useMemo(() => ([
+    { key: 's0', zh: '安全校验中',     en: 'SECURITY CHECK',           hold: 1100, state: 'thinking' },
+    { key: 's1', zh: '身份核验中',     en: 'VERIFYING IDENTITY',       hold: 1100, state: 'thinking', showIdentity: true },
+    { key: 's2', zh: '访问已授权',     en: 'ACCESS GRANTED',           hold: 900,  state: 'speaking' },
+    { key: 's3', zh: `节点上线 · ${boundCountry}`, en: `NODE ONLINE · ${boundCountry.toUpperCase()}`, hold: 1000, state: 'reading' },
+    { key: 's4', zh: '核心交接完成',   en: 'CORE HANDOVER COMPLETE',   hold: 1000, state: 'speaking' },
+    { key: 's5', zh: '进入集群网络',   en: 'ENTERING CLUSTER NETWORK', hold: 1000, state: 'speaking' },
+    { key: 's6', zh: '欢迎回来',       en: 'WELCOME BACK',             hold: 1400, state: 'idle', showIdentity: true },
+  ]), [boundCountry])
+
+  /* ── 1) iframe 加载完成 → 打开 silk 全部功能（HUD/动画/鼠标交互） ── */
   useEffect(() => {
     const iframe = iframeRef.current
     if (!iframe) return
@@ -56,18 +58,15 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
       try {
         const doc = iframe.contentDocument
         if (doc) {
-          // 隐藏 silk 自带 HUD（用我们自己的）
+          // 只调整底色匹配百工，**不再隐藏 silk 自带 HUD/侧边功能**
           const style = doc.createElement('style')
-          style.textContent = `
-            #hud { display: none !important; opacity: 0 !important; pointer-events: none !important; }
-            html, body { background: #050a08 !important; }
-          `
+          style.textContent = `html, body { background: #050a08 !important; }`
           doc.head?.appendChild(style)
         }
       } catch {}
       setSilkReady(true)
-      // 初始握手：深色 + obsidian grade + 低亮度
-      send({ grade: 'obsidian', gain: 1.5, hud: false, state: 'idle' })
+      // 初始握手：深色 obsidian + HUD 打开 + 启用所有动效
+      send({ grade: 'obsidian', gain: 1.5, hud: true, state: 'idle', alive: true, reading: false })
     }
     iframe.addEventListener('load', onLoad)
     return () => iframe.removeEventListener('load', onLoad)
@@ -80,19 +79,21 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
     } catch {}
   }
 
-  /* ── 3) 时间轴：按 SCRIPT 逐句播放 ── */
+  /* ── 3) silk iframe 现在自己接收鼠标事件（pointer-events: auto），
+        hover HUD / 扫描 / 拖拽 / 滚轮 / 陀螺 / 矩阵 全部 silk 内部处理。
+        不再需要 root 转发。 ── */
+
+  /* ── 4) 时间轴：按 SCRIPT 逐句播放 + 触发 silk 动效 ── */
   useEffect(() => {
     if (!silkReady || skipped) return
 
     const timers = timersRef.current
-    let acc = 300   // 起手 300ms 后开始
+    let acc = 300
 
     SCRIPT.forEach((line, i) => {
       const t = window.setTimeout(() => {
         setStep(i)
-        // 驱动 silk 视觉状态
         send({ state: line.state, gain: line.state === 'speaking' ? 2.4 : line.state === 'thinking' ? 2.0 : 1.6 })
-        // 关键节点触发脉冲/扫描
         if (line.key === 's2') send({ impulse: true })
         if (line.key === 's4') send({ scan: true })
         if (line.key === 's5') send({ burst: true })
@@ -102,7 +103,6 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
       acc += line.hold
     })
 
-    // 播放结束 → 进入论坛
     const doneT = window.setTimeout(() => {
       onEnterRef.current()
     }, ms(acc + 400))
@@ -112,9 +112,9 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
       timers.forEach(t => clearTimeout(t))
       timers.length = 0
     }
-  }, [silkReady, skipped])
+  }, [silkReady, skipped, SCRIPT])
 
-  /* ── 4) SKIP 处理 ── */
+  /* ── 5) SKIP ── */
   const handleSkip = () => {
     if (skipped) return
     setSkipped(true)
@@ -123,7 +123,6 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
     onEnterRef.current()
   }
 
-  /* ── 5) ESC 键跳过 ── */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') handleSkip()
@@ -138,7 +137,7 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
 
   return (
     <div className="entry-vizor-root">
-      {/* ── 视觉核心：silk.html 莫比乌斯玻璃环 ── */}
+      {/* ── 视觉核心：silk.html 莫比乌斯玻璃环（自带 HUD/侧边功能全部开启） ── */}
       <iframe
         ref={iframeRef}
         src="/entry-vizor.html"
@@ -149,7 +148,7 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
 
       {/* ── HUD 覆盖层：mission briefing ── */}
       <div className="entry-vizor-hud">
-        {/* 顶栏：VIZOR 风格 header */}
+        {/* 顶栏 */}
         <header className="ev-top">
           <div className="ev-brand">
             <span className="ev-brand-mark" />
@@ -157,11 +156,11 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
           </div>
           <div className="ev-meta">
             <span className="ev-meta-tag">OPERATION</span>
-            <span className="ev-meta-val">DEEPSEEK HARNESS</span>
+            <span className="ev-meta-val">BAIGONG NETWORK</span>
           </div>
         </header>
 
-        {/* 中央：用户 ID + 头像（关键时刻显示） */}
+        {/* 中央：用户头像 + ID（上下布局） */}
         <div className={`ev-identity ${showIdentity ? 'ev-identity-show' : ''}`}>
           <div className="ev-avatar-ring">
             {userAvatarUrl ? (
@@ -218,7 +217,7 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
           </button>
         </footer>
 
-        {/* 角标 HUD 装饰（参考 vizor 风格） */}
+        {/* 角标 HUD 装饰 */}
         <div className="ev-corner ev-corner-tl" />
         <div className="ev-corner ev-corner-tr" />
         <div className="ev-corner ev-corner-bl" />
