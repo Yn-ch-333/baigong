@@ -496,13 +496,15 @@
   align-items: center;
   justify-content: center;
   transform-style: preserve-3d;
-  backface-visibility: visible;
-  animation: evMaskSpin 16s linear infinite;
-  filter: drop-shadow(0 0 14px rgba(100, 255, 160, 0.35));
+  backface-visibility: hidden;
+  /* 极慢 · 只在正面小幅摆动（±10°），永不转到背面 */
+  animation: evMaskSway 72s ease-in-out infinite;
+  filter: drop-shadow(0 0 16px rgba(100, 255, 160, 0.4));
 }
-@keyframes evMaskSpin {
-  from { transform: rotateY(0deg) rotateX(2deg); }
-  to   { transform: rotateY(360deg) rotateX(2deg); }
+@keyframes evMaskSway {
+  0%   { transform: rotateY(-10deg) rotateX(2deg); }
+  50%  { transform: rotateY(10deg) rotateX(3deg); }
+  100% { transform: rotateY(-10deg) rotateX(2deg); }
 }
 .ev-mask-svg {
   width: 100%;
