@@ -236,24 +236,105 @@
 
 /* ═══ 左 1 栏 ═══ */
 
-/* CORE PROFILE */
+/* CORE PROFILE · 认证动画 */
 .ev-panel-profile { flex: 0 0 auto; }
 .ev-profile-avatar {
-  width: 80px;
-  height: 80px;
-  margin: 0 auto 12px;
+  position: relative;
+  width: 90px;
+  height: 90px;
+  margin: 0 auto 8px;
   border-radius: 50%;
-  overflow: hidden;
-  border: 2px solid var(--ev-green-bright);
-  box-shadow: 0 0 16px var(--ev-green-halo);
   background: rgba(80, 220, 160, 0.05);
 }
-.ev-profile-avatar img,
-.ev-profile-avatar svg {
+.ev-profile-avatar > img,
+.ev-profile-avatar > svg:not(.ev-profile-ring) {
   width: 100%;
   height: 100%;
+  border-radius: 50%;
   object-fit: cover;
+  border: 2px solid var(--ev-green-bright);
+  box-shadow: 0 0 16px var(--ev-green-halo);
 }
+/* 认证环（覆盖在头像外层） */
+.ev-profile-ring {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  pointer-events: none;
+  z-index: 2;
+}
+/* 扫描线（扫过头像） */
+.ev-profile-scanline {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 3;
+}
+.ev-profile-scanline::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg,
+    transparent,
+    #64ffa0 50%,
+    transparent);
+  box-shadow: 0 0 8px #64ffa0;
+  animation: evProfileScan 1.4s linear infinite;
+}
+@keyframes evProfileScan {
+  from { top: 0; }
+  to { top: 100%; }
+}
+/* 认证通过角标 */
+.ev-profile-check {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #64ffa0;
+  color: #0a2018;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--ev-bg);
+  box-shadow: 0 0 12px rgba(100, 255, 160, 0.6);
+  animation: evCheckIn 400ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  z-index: 4;
+}
+@keyframes evCheckIn {
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+/* 认证状态文字 */
+.ev-profile-status {
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+.ev-status-idle { color: var(--ev-ink-faint); }
+.ev-status-scan {
+  color: var(--ev-green-bright);
+  animation: evScanBlink 0.8s ease-in-out infinite;
+}
+.ev-status-ok {
+  color: var(--ev-green-glow);
+  text-shadow: 0 0 12px var(--ev-green-halo);
+}
+@keyframes evScanBlink {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
 .ev-profile-rows {
   display: flex;
   flex-direction: column;
@@ -272,18 +353,22 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* CORE LOCATION */
+/* CORE LOCATION · 全息地球 */
 .ev-panel-loc { flex: 0 0 auto; }
 .ev-loc-map {
   width: 100%;
-  aspect-ratio: 5/3;
-  background: rgba(80, 220, 160, 0.03);
-  border: 1px solid rgba(80, 220, 160, 0.15);
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 50% 50%, rgba(80,220,160,0.05), transparent 70%);
   margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.ev-world-svg {
+.ev-globe-svg {
   width: 100%;
   height: 100%;
+  max-width: 200px;
+  max-height: 200px;
 }
 .ev-loc-label {
   font-size: 11px;
@@ -340,17 +425,57 @@
   50% { transform: scaleY(1); opacity: 1; }
 }
 
-/* ═══ 左 2 栏：HOLOGRAPHIC CORE ═══ */
+/* ═══ 左 2 栏：HOLOGRAPHIC CORE（严格按图2） ═══ */
 .ev-panel-holo {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
+  background: #000;
+  border: 1px solid rgba(100, 255, 160, 0.3);
+  padding: 0;
+}
+/* 顶部 FACE ID // DEPTH SCAN + REC */
+.ev-face-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: rgba(100, 255, 160, 0.06);
+  border-bottom: 1px solid rgba(100, 255, 160, 0.2);
+}
+.ev-face-title {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--ev-green-bright);
+  font-family: 'JetBrains Mono', monospace;
+}
+.ev-face-rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 8px;
+  font-weight: 700;
+  color: #ff4a3c;
+  letter-spacing: 0.1em;
+  font-family: 'JetBrains Mono', monospace;
+}
+.ev-face-rec-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff4a3c;
+  box-shadow: 0 0 8px #ff4a3c;
+  animation: evRecBlink 1.2s ease-in-out infinite;
+}
+@keyframes evRecBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
 }
 .ev-holo-frame {
   position: relative;
   flex: 1;
-  background: rgba(80, 220, 160, 0.02);
-  border: 1px solid rgba(80, 220, 160, 0.15);
+  background: #000;
   overflow: hidden;
   min-height: 240px;
 }
@@ -369,20 +494,41 @@
 }
 .ev-holo-corner-tl { top: 6px; left: 6px; }
 .ev-holo-corner-br { bottom: 6px; right: 6px; }
+/* 底部 MATCH + 时间戳 */
+.ev-face-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: rgba(100, 255, 160, 0.04);
+  border-top: 1px solid rgba(100, 255, 160, 0.2);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+}
+.ev-face-match {
+  color: var(--ev-ink-faint);
+  letter-spacing: 0.1em;
+}
+.ev-face-match-val {
+  color: var(--ev-green-glow);
+  font-weight: 700;
+  text-shadow: 0 0 8px var(--ev-green-halo);
+  margin-left: 4px;
+}
+.ev-face-time {
+  color: var(--ev-green-bright);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+}
 .ev-holo-tag {
-  margin-top: 10px;
+  padding: 8px 10px;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.18em;
   color: var(--ev-green-bright);
   text-align: center;
-}
-.ev-holo-tag-sub {
-  font-size: 9px;
-  color: var(--ev-ink-faint);
-  text-align: center;
-  letter-spacing: 0.1em;
-  margin-top: 2px;
+  background: rgba(100, 255, 160, 0.06);
+  border-top: 1px solid rgba(100, 255, 160, 0.2);
 }
 
 /* ═══ 中央列 ═══ */

@@ -61,7 +61,8 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
     return () => clearInterval(iv)
   }, [])
 
-  /* ── iframe 加载完成 → 隐藏 silk 自带的所有提示文字 / 标题 / 底部工具栏 / 机器人 ── */
+  /* ── iframe 加载完成 → 设置背景色（silk.html 源文件已删除所有 demo UI：
+        提示文字 / 底部工具栏 / 机器人 / 模拟数据，无需再隐藏） ── */
   useEffect(() => {
     const iframe = iframeRef.current
     if (!iframe) return
@@ -70,33 +71,11 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
         const doc = iframe.contentDocument
         if (doc) {
           const style = doc.createElement('style')
-          /* 隐藏 silk 自带的：
-             - 顶部标题区 (VIZOR 核心·玻璃莫比乌斯 v19 + 鼠标提示文字)
-             - 左上 SYS 信息 / 右上 OPERATION 提示
-             - 左下机器人图标
-             - 底部功能按钮栏（待机 MOBIUS / 立环 CROWN / ... / 跳过 ESC）
-             只保留：中央莫比乌斯玻璃环 + hover HUD（悬停核心时显示的扫描面板） */
-          style.textContent = `
-            html, body { background: #050a08 !important; }
-            /* 顶部标题 + 提示 */
-            #brand, #topbar, #title, #vtitle, #vtag, #vinfo, #help, #tips, #hint,
-            .brand, .topbar, .title-bar, .help-text, .hint-text { display: none !important; opacity: 0 !important; }
-            /* 左上 SYS / 右上 OPERATION 角标 */
-            #sysinfo, #sys, #corner-tl, #corner-tr, #ops,
-            .sys-info, .corner-info { display: none !important; }
-            /* 左下机器人 */
-            #robot, #bot, .robot, .bot-icon { display: none !important; }
-            /* 底部功能按钮栏 */
-            #toolbar, #controls, #dock, #buttonbar, #bottom-bar,
-            .toolbar, .controls, .dock, .button-bar, .bottom-bar { display: none !important; }
-            /* 隐藏所有 silk 内部绝对定位的白色小字（提示标签） */
-            #hud .tip, #hud .label, #hud .hint { display: none !important; }
-          `
+          style.textContent = `html, body { background: #050a08 !important; }`
           doc.head?.appendChild(style)
         }
       } catch {}
       setSilkReady(true)
-      // 初始握手：obsidian 深色 + 关 hud（我们用 React HUD 替代）+ alive
       send({ grade: 'obsidian', gain: 1.5, hud: false, state: 'idle', alive: true })
     }
     iframe.addEventListener('load', onLoad)
@@ -193,10 +172,50 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
 
         {/* ═══ 左侧栏（第 1 列） ═══ */}
         <aside className="ev-col ev-col-l1">
-          {/* CORE PROFILE */}
+          {/* CORE PROFILE · 带认证动画 */}
           <section className="ev-panel ev-panel-profile">
             <div className="ev-panel-title">CORE PROFILE</div>
-            <div className="ev-profile-avatar">
+            <div className={`ev-profile-avatar ${step >= 1 ? 'is-verified' : 'is-scanning'}`}>
+              {/* 认证扫描环：s1 起转圈扫，s2 起变绿稳定 */}
+              <svg className="ev-profile-ring" viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(80,220,160,0.15)" strokeWidth="1" />
+                {/* 旋转扫描弧（s1 核验时） */}
+                {step === 1 && (
+                  <>
+                    <circle cx="50" cy="50" r="46" fill="none"
+                      stroke="#64ffa0" strokeWidth="2"
+                      strokeDasharray="30 260" strokeLinecap="round">
+                      <animateTransform attributeName="transform" type="rotate"
+                        from="0 50 50" to="360 50 50" dur="1.2s" repeatCount="indefinite" />
+                    </circle>
+                    <circle cx="50" cy="50" r="46" fill="none"
+                      stroke="rgba(100,255,160,0.4)" strokeWidth="1"
+                      strokeDasharray="80 210" strokeLinecap="round">
+                      <animateTransform attributeName="transform" type="rotate"
+                        from="360 50 50" to="0 50 50" dur="2s" repeatCount="indefinite" />
+                    </circle>
+                  </>
+                )}
+                {/* 认证完成环（s2 起） */}
+                {step >= 2 && (
+                  <circle cx="50" cy="50" r="46" fill="none"
+                    stroke="#64ffa0" strokeWidth="2"
+                    strokeDasharray="289" strokeDashoffset="289"
+                    strokeLinecap="round"
+                    transform="rotate(-90 50 50)">
+                    <animate attributeName="stroke-dashoffset" from="289" to="0" dur="0.8s" fill="freeze" />
+                  </circle>
+                )}
+                {/* 四角扫描括号（仅扫描时显示） */}
+                {step === 1 && (
+                  <g stroke="#64ffa0" strokeWidth="1.5" fill="none">
+                    <path d="M 8 20 L 8 8 L 20 8" />
+                    <path d="M 80 8 L 92 8 L 92 20" />
+                    <path d="M 92 80 L 92 92 L 80 92" />
+                    <path d="M 20 92 L 8 92 L 8 80" />
+                  </g>
+                )}
+              </svg>
               {userAvatarUrl ? (
                 <img src={userAvatarUrl} alt={identityName} />
               ) : emblemOverrideUrl ? (
@@ -209,6 +228,15 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
                   </g>
                 </svg>
               )}
+              {/* 扫描线（扫过头像） */}
+              {step === 1 && <span className="ev-profile-scanline" />}
+              {/* 认证通过角标 */}
+              {step >= 2 && <span className="ev-profile-check">✓</span>}
+            </div>
+            <div className="ev-profile-status">
+              {step < 1 && <span className="ev-status-idle">STANDBY</span>}
+              {step === 1 && <span className="ev-status-scan">SCANNING…</span>}
+              {step >= 2 && <span className="ev-status-ok">VERIFIED</span>}
             </div>
             <div className="ev-profile-rows">
               <div className="ev-row"><span className="ev-k">ID</span><span className="ev-v">{identityId}</span></div>
@@ -218,25 +246,86 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
             </div>
           </section>
 
-          {/* CORE LOCATION */}
+          {/* CORE LOCATION · 全息地球 + 定位点闪烁 */}
           <section className="ev-panel ev-panel-loc">
             <div className="ev-panel-title">CORE LOCATION</div>
             <div className="ev-loc-map">
-              <svg viewBox="0 0 200 120" className="ev-world-svg">
-                {/* 简化世界地图轮廓（用路径示意） */}
-                <path d="M 30 60 L 50 50 L 80 55 L 100 45 L 130 50 L 150 60 L 140 75 L 110 80 L 80 78 L 50 72 Z"
-                      fill="none" stroke="rgba(80,220,160,0.4)" strokeWidth="1" />
-                <path d="M 40 30 L 60 25 L 90 30 L 100 40 L 80 45 L 50 42 Z"
-                      fill="none" stroke="rgba(80,220,160,0.3)" strokeWidth="1" />
-                {/* 用户位置标记 */}
-                <circle cx="140" cy="55" r="3" fill="#64ffa0">
-                  <animate attributeName="r" values="3;5;3" dur="1.5s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="1;0.4;1" dur="1.5s" repeatCount="indefinite" />
-                </circle>
-                <circle cx="140" cy="55" r="8" fill="none" stroke="#64ffa0" strokeWidth="0.8" opacity="0.5">
-                  <animate attributeName="r" values="8;14;8" dur="1.5s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="0.5;0;0.5" dur="1.5s" repeatCount="indefinite" />
-                </circle>
+              <svg viewBox="0 0 200 200" className="ev-globe-svg">
+                <defs>
+                  <radialGradient id="globeGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="rgba(100,255,160,0.15)" />
+                    <stop offset="70%" stopColor="rgba(80,220,160,0.04)" />
+                    <stop offset="100%" stopColor="transparent" />
+                  </radialGradient>
+                  <clipPath id="globeClip"><circle cx="100" cy="100" r="80" /></clipPath>
+                </defs>
+                {/* 外层光晕 */}
+                <circle cx="100" cy="100" r="95" fill="url(#globeGlow)" />
+                {/* 球体外框 */}
+                <circle cx="100" cy="100" r="80" fill="none" stroke="rgba(100,255,160,0.6)" strokeWidth="1" />
+                {/* 轨道环（倾斜） */}
+                <ellipse cx="100" cy="100" rx="100" ry="20" fill="none" stroke="rgba(80,220,160,0.25)" strokeWidth="0.5" transform="rotate(-20 100 100)" />
+                <ellipse cx="100" cy="100" rx="100" ry="20" fill="none" stroke="rgba(80,220,160,0.18)" strokeWidth="0.5" transform="rotate(20 100 100)" />
+
+                {/* 经纬线（在球体 clip 内） */}
+                <g clipPath="url(#globeClip)">
+                  {/* 纬线（水平） */}
+                  {[-60, -30, 0, 30, 60].map((lat, i) => {
+                    const y = 100 - lat * 0.9
+                    const ry = Math.sqrt(Math.max(0, 80 * 80 - lat * lat * 0.81))
+                    return (
+                      <ellipse key={`lat${i}`} cx="100" cy={y} rx={ry} ry={Math.max(1, ry * 0.18)}
+                        fill="none" stroke="rgba(80,220,160,0.35)" strokeWidth="0.5" />
+                    )
+                  })}
+                  {/* 经线（垂直，旋转动画模拟自转） */}
+                  <g>
+                    <animateTransform attributeName="transform" type="rotate"
+                      from="0 100 100" to="360 100 100" dur="24s" repeatCount="indefinite" />
+                    {[0, 30, 60, 90, 120, 150].map((lon, i) => (
+                      <ellipse key={`lon${i}`} cx="100" cy="100"
+                        rx={Math.abs(Math.cos(lon * Math.PI / 180)) * 80} ry="80"
+                        fill="none" stroke="rgba(80,220,160,0.3)" strokeWidth="0.5"
+                        transform={`rotate(${lon} 100 100)`} />
+                    ))}
+                    {/* 大陆轮廓（简化示意多边形） */}
+                    <path d="M 70 70 L 90 65 L 110 72 L 125 70 L 140 80 L 130 90 L 115 95 L 95 92 L 80 85 Z"
+                      fill="rgba(80,220,160,0.15)" stroke="rgba(100,255,160,0.4)" strokeWidth="0.6" />
+                    <path d="M 60 110 L 80 105 L 100 115 L 95 130 L 75 135 L 60 125 Z"
+                      fill="rgba(80,220,160,0.12)" stroke="rgba(100,255,160,0.3)" strokeWidth="0.6" />
+                    <path d="M 130 120 L 145 115 L 155 125 L 145 140 L 130 135 Z"
+                      fill="rgba(80,220,160,0.1)" stroke="rgba(100,255,160,0.3)" strokeWidth="0.6" />
+                  </g>
+                </g>
+
+                {/* 定位点（中国位置 · 闪烁脉冲） */}
+                <g transform="translate(135, 90)">
+                  {/* 脉冲外圈 */}
+                  <circle r="4" fill="none" stroke="#64ffa0" strokeWidth="1" opacity="0.9">
+                    <animate attributeName="r" values="4;18;4" dur="2s" repeatCount="indefinite" />
+                    <animate attributeName="opacity" values="0.9;0;0.9" dur="2s" repeatCount="indefinite" />
+                  </circle>
+                  <circle r="4" fill="none" stroke="#64ffa0" strokeWidth="0.8" opacity="0.7">
+                    <animate attributeName="r" values="4;14;4" dur="2s" begin="0.6s" repeatCount="indefinite" />
+                    <animate attributeName="opacity" values="0.7;0;0.7" dur="2s" begin="0.6s" repeatCount="indefinite" />
+                  </circle>
+                  {/* 中心点 */}
+                  <circle r="3" fill="#64ffa0">
+                    <animate attributeName="r" values="3;4;3" dur="1s" repeatCount="indefinite" />
+                  </circle>
+                  {/* 十字准星 */}
+                  <line x1="-8" y1="0" x2="8" y2="0" stroke="#64ffa0" strokeWidth="0.5" opacity="0.6" />
+                  <line x1="0" y1="-8" x2="0" y2="8" stroke="#64ffa0" strokeWidth="0.5" opacity="0.6" />
+                  {/* 定位线（连接到标签） */}
+                  <line x1="6" y1="-6" x2="20" y2="-20" stroke="#64ffa0" strokeWidth="0.5" opacity="0.5" />
+                  <text x="22" y="-22" fontSize="7" fill="#64ffa0" fontFamily="monospace" letterSpacing="0.5">LOCKED</text>
+                </g>
+
+                {/* 扫描线（球面扫过） */}
+                <line x1="20" y1="100" x2="180" y2="100" stroke="rgba(100,255,160,0.3)" strokeWidth="0.5">
+                  <animateTransform attributeName="transform" type="rotate"
+                    from="0 100 100" to="360 100 100" dur="6s" repeatCount="indefinite" />
+                </line>
               </svg>
             </div>
             <div className="ev-loc-label">{boundCountry.toUpperCase()}</div>
@@ -270,43 +359,142 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
         {/* ═══ 左 2 栏（第 2 列）— HOLOGRAPHIC CORE ═══ */}
         <aside className="ev-col ev-col-l2">
           <section className="ev-panel ev-panel-holo">
-            <div className="ev-panel-title">HOLOGRAPHIC CORE</div>
+            {/* 顶部标题栏：FACE ID // DEPTH SCAN + REC */}
+            <div className="ev-face-header">
+              <span className="ev-face-title">FACE ID // DEPTH SCAN</span>
+              <span className="ev-face-rec">
+                <span className="ev-face-rec-dot" />REC
+              </span>
+            </div>
             <div className="ev-holo-frame">
-              {/* SVG 线框人头扫描（参考图2 左侧3D扫描效果） */}
+              {/* 侧面人脸线框（严格按图2：朝右侧面轮廓，密集横线组成） */}
               <svg viewBox="0 0 200 240" className="ev-holo-svg">
                 <defs>
-                  <linearGradient id="holoGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#64ffa0" stopOpacity="0.8" />
-                    <stop offset="100%" stopColor="#3e9b6e" stopOpacity="0.3" />
+                  {/* 侧面人脸轮廓（朝右，包含额头/鼻梁/鼻尖/上下唇/下巴/颈部） */}
+                  <path id="faceOutline" d="
+                    M 100 18
+                    C 120 22, 128 38, 130 58
+                    C 132 70, 138 78, 142 88
+                    C 144 94, 142 98, 138 100
+                    C 136 102, 134 104, 134 108
+                    C 134 112, 138 114, 138 118
+                    C 138 122, 132 124, 130 128
+                    C 128 134, 124 140, 118 146
+                    C 110 154, 100 158, 90 160
+                    L 70 168
+                    C 60 162, 54 152, 52 138
+                    C 50 122, 52 108, 54 96
+                    C 56 78, 60 60, 70 42
+                    C 78 26, 90 16, 100 18 Z
+                  " />
+                  <clipPath id="faceClip"><use href="#faceOutline" /></clipPath>
+                  <linearGradient id="faceGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#64ffa0" stopOpacity="0.95" />
+                    <stop offset="50%" stopColor="#50dca0" stopOpacity="0.85" />
+                    <stop offset="100%" stopColor="#3e9b6e" stopOpacity="0.6" />
                   </linearGradient>
                 </defs>
-                {/* 人头轮廓线框 */}
-                {Array.from({ length: 28 }).map((_, i) => {
-                  const y = 20 + i * 7
-                  const w = 30 + Math.sin(i / 28 * Math.PI) * 40
-                  return (
-                    <ellipse key={i} cx="100" cy={y} rx={w} ry="2"
-                      fill="none" stroke="url(#holoGrad)" strokeWidth="0.6"
-                      opacity={0.4 + Math.sin(i / 4) * 0.3} />
-                  )
-                })}
-                {/* 垂直扫描线 */}
-                <line x1="30" y1="10" x2="30" y2="230" stroke="rgba(80,220,160,0.3)" strokeWidth="0.5" strokeDasharray="2,3" />
-                <line x1="170" y1="10" x2="170" y2="230" stroke="rgba(80,220,160,0.3)" strokeWidth="0.5" strokeDasharray="2,3" />
-                {/* 中央竖线 */}
-                <line x1="100" y1="10" x2="100" y2="230" stroke="rgba(100,255,160,0.5)" strokeWidth="0.5" />
-                {/* 扫描线（动画） */}
-                <line x1="20" y1="0" x2="180" y2="0" stroke="#64ffa0" strokeWidth="1.5" opacity="0.8">
-                  <animate attributeName="y1" values="0;240;0" dur="3s" repeatCount="indefinite" />
-                  <animate attributeName="y2" values="0;240;0" dur="3s" repeatCount="indefinite" />
-                </line>
+
+                {/* 人脸轮廓描边 */}
+                <use href="#faceOutline" fill="none" stroke="rgba(100,255,160,0.5)" strokeWidth="0.6" />
+
+                {/* 密集横线（在轮廓内）· 模拟 3D 深度扫描 */}
+                <g clipPath="url(#faceClip)">
+                  {Array.from({ length: 80 }).map((_, i) => {
+                    const y = 14 + i * 2
+                    // 扫描线波动：让每条横线长度略有不同，形成立体感
+                    const opacity = 0.4 + Math.sin(i * 0.3) * 0.3 + 0.2
+                    return (
+                      <line key={i}
+                        x1="40" y1={y} x2="160" y2={y}
+                        stroke="url(#faceGrad)" strokeWidth="0.7"
+                        opacity={opacity} />
+                    )
+                  })}
+                  {/* 竖向扫描参考线（增强立体感） */}
+                  {[70, 90, 110, 130].map((x, i) => (
+                    <line key={`v${i}`} x1={x} y1="10" x2={x} y2="180"
+                      stroke="rgba(100,255,160,0.15)" strokeWidth="0.3" />
+                  ))}
+                </g>
+
+                {/* 数据标记点（红线连接小方块到人脸关键位置） */}
+                {[
+                  { x: 132, y: 75,  label: 'EYE',    lx: 165, ly: 65 },
+                  { x: 140, y: 95,  label: 'NOSE',   lx: 170, ly: 100 },
+                  { x: 134, y: 115, label: 'MOUTH',  lx: 165, ly: 135 },
+                  { x: 118, y: 145, label: 'CHIN',   lx: 155, ly: 170 },
+                  { x: 70,  y: 50,  label: 'CRANIA', lx: 25,  ly: 40 },
+                  { x: 60,  y: 120, label: 'NECK',   lx: 20,  ly: 140 },
+                ].map((p, i) => (
+                  <g key={i}>
+                    {/* 连接线 */}
+                    <line x1={p.x} y1={p.y} x2={p.lx} y2={p.ly}
+                      stroke="rgba(100,255,160,0.5)" strokeWidth="0.4" />
+                    {/* 人脸关键点（小方块） */}
+                    <rect x={p.x - 1.5} y={p.y - 1.5} width="3" height="3"
+                      fill="#64ffa0" opacity="0.9">
+                      <animate attributeName="opacity" values="0.5;1;0.5" dur={`${1.5 + i * 0.2}s`} repeatCount="indefinite" />
+                    </rect>
+                    {/* 外侧标记（小方块 + 文字） */}
+                    <rect x={p.lx - 2} y={p.ly - 2} width="4" height="4"
+                      fill="none" stroke="#64ffa0" strokeWidth="0.5" />
+                    <text x={p.lx + (p.lx > 100 ? 5 : -5)} y={p.ly + 2}
+                      fontSize="5" fill="rgba(100,255,160,0.7)"
+                      fontFamily="monospace"
+                      textAnchor={p.lx > 100 ? 'start' : 'end'}
+                      letterSpacing="0.5">{p.label}</text>
+                  </g>
+                ))}
+
+                {/* 左侧垂直刻度条 */}
+                <g stroke="rgba(100,255,160,0.4)" strokeWidth="0.4">
+                  {Array.from({ length: 17 }).map((_, i) => {
+                    const y = 20 + i * 10
+                    const len = i % 4 === 0 ? 6 : 3
+                    return <line key={i} x1="8" y1={y} x2={8 + len} y2={y} />
+                  })}
+                </g>
+                <text x="5" y="20" fontSize="5" fill="rgba(100,255,160,0.5)" fontFamily="monospace" textAnchor="end">160</text>
+                <text x="5" y="100" fontSize="5" fill="rgba(100,255,160,0.5)" fontFamily="monospace" textAnchor="end">080</text>
+                <text x="5" y="180" fontSize="5" fill="rgba(100,255,160,0.5)" fontFamily="monospace" textAnchor="end">000</text>
+
+                {/* 右侧垂直刻度条 */}
+                <g stroke="rgba(100,255,160,0.4)" strokeWidth="0.4">
+                  {Array.from({ length: 17 }).map((_, i) => {
+                    const y = 20 + i * 10
+                    const len = i % 4 === 0 ? 6 : 3
+                    return <line key={i} x1={192 - len} y1={y} x2="192" y2={y} />
+                  })}
+                </g>
+
+                {/* 识别扫描线（从上到下扫过人脸） */}
+                {step >= 1 && (
+                  <g>
+                    <line x1="30" y1="0" x2="170" y2="0" stroke="#64ffa0" strokeWidth="1.5" opacity="0.9">
+                      <animate attributeName="y1" values="0;240;0" dur="3s" repeatCount="indefinite" />
+                      <animate attributeName="y2" values="0;240;0" dur="3s" repeatCount="indefinite" />
+                    </line>
+                    {/* 扫描线下方渐变光晕 */}
+                    <rect x="30" y="0" width="140" height="20" fill="url(#faceGrad)" opacity="0.3">
+                      <animate attributeName="y" values="-20;220;-20" dur="3s" repeatCount="indefinite" />
+                    </rect>
+                  </g>
+                )}
               </svg>
+
               {/* 角落坐标 */}
               <span className="ev-holo-corner ev-holo-corner-tl">YPR 0/0/0</span>
               <span className="ev-holo-corner ev-holo-corner-br">SCAN ACTIVE</span>
             </div>
+            {/* 底部：MATCH % + 时间戳 */}
+            <div className="ev-face-footer">
+              <span className="ev-face-match">
+                MATCH <span className="ev-face-match-val">{step >= 2 ? '99.4' : step >= 1 ? '87.2' : '00.0'}%</span>
+              </span>
+              <span className="ev-face-time">{clock}</span>
+            </div>
             <div className="ev-holo-tag">DEEPSEEK</div>
-            <div className="ev-holo-tag-sub">NEURAL SCAN v2.17</div>
           </section>
         </aside>
 
