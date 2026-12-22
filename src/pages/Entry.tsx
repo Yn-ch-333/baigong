@@ -9,15 +9,14 @@ interface EntryProps {
   onEnter: () => void
 }
 
-/* 七句简报字幕（vizor-dsh-suite mission briefing 节奏，本地化为百工语境）
-   s0 安全校验 → s1 身份核验 → s2 访问授权 → s3 节点上线(绑定国家) → s4 核心交接 → s5 进入集群网络 → s6 欢迎 */
+/* 七句简报字幕 */
 interface Line {
   key: string
   zh: string
   en: string
   hold: number
   state: 'idle' | 'thinking' | 'speaking' | 'reading'
-  showIdentity?: boolean   // 此句触发时显示 ID + 头像
+  showIdentity?: boolean
 }
 
 const SPEED = 1
@@ -26,8 +25,9 @@ const ms = (base: number) => Math.round(base / SPEED)
 export default function Entry({ user, settings, onEnter }: EntryProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const [silkReady, setSilkReady] = useState(false)
-  const [step, setStep] = useState(-1)          // -1 = 预备
+  const [step, setStep] = useState(-1)
   const [skipped, setSkipped] = useState(false)
+  const [clock, setClock] = useState('--:--:--:--')
   const timersRef = useRef<number[]>([])
   const onEnterRef = useRef(onEnter)
   onEnterRef.current = onEnter
@@ -39,7 +39,6 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
   const emblemOverrideUrl = settings?.emblem_override ? avatarUrl(settings.emblem_override) : null
   const boundCountry = user?.country?.trim() || '未绑定'
 
-  /* ── 脚本：节点上线取用户绑定国家；s5 改成"进入集群网络" ── */
   const SCRIPT: Line[] = useMemo(() => ([
     { key: 's0', zh: '安全校验中',     en: 'SECURITY CHECK',           hold: 1100, state: 'thinking' },
     { key: 's1', zh: '身份核验中',     en: 'VERIFYING IDENTITY',       hold: 1100, state: 'thinking', showIdentity: true },
@@ -50,7 +49,19 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
     { key: 's6', zh: '欢迎回来',       en: 'WELCOME BACK',             hold: 1400, state: 'idle', showIdentity: true },
   ]), [boundCountry])
 
-  /* ── 1) iframe 加载完成 → 打开 silk 全部功能（HUD/动画/鼠标交互） ── */
+  /* ── 时钟（左下角 22:39:36:02 风格） ── */
+  useEffect(() => {
+    const update = () => {
+      const d = new Date()
+      const p = (n: number) => String(n).padStart(2, '0')
+      setClock(`${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}:${p(Math.floor(d.getMilliseconds() / 10))}`)
+    }
+    update()
+    const iv = setInterval(update, 47)
+    return () => clearInterval(iv)
+  }, [])
+
+  /* ── iframe 加载完成 → 隐藏 silk 自带的所有提示文字 / 标题 / 底部工具栏 / 机器人 ── */
   useEffect(() => {
     const iframe = iframeRef.current
     if (!iframe) return
@@ -58,35 +69,49 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
       try {
         const doc = iframe.contentDocument
         if (doc) {
-          // 只调整底色匹配百工，**不再隐藏 silk 自带 HUD/侧边功能**
           const style = doc.createElement('style')
-          style.textContent = `html, body { background: #050a08 !important; }`
+          /* 隐藏 silk 自带的：
+             - 顶部标题区 (VIZOR 核心·玻璃莫比乌斯 v19 + 鼠标提示文字)
+             - 左上 SYS 信息 / 右上 OPERATION 提示
+             - 左下机器人图标
+             - 底部功能按钮栏（待机 MOBIUS / 立环 CROWN / ... / 跳过 ESC）
+             只保留：中央莫比乌斯玻璃环 + hover HUD（悬停核心时显示的扫描面板） */
+          style.textContent = `
+            html, body { background: #050a08 !important; }
+            /* 顶部标题 + 提示 */
+            #brand, #topbar, #title, #vtitle, #vtag, #vinfo, #help, #tips, #hint,
+            .brand, .topbar, .title-bar, .help-text, .hint-text { display: none !important; opacity: 0 !important; }
+            /* 左上 SYS / 右上 OPERATION 角标 */
+            #sysinfo, #sys, #corner-tl, #corner-tr, #ops,
+            .sys-info, .corner-info { display: none !important; }
+            /* 左下机器人 */
+            #robot, #bot, .robot, .bot-icon { display: none !important; }
+            /* 底部功能按钮栏 */
+            #toolbar, #controls, #dock, #buttonbar, #bottom-bar,
+            .toolbar, .controls, .dock, .button-bar, .bottom-bar { display: none !important; }
+            /* 隐藏所有 silk 内部绝对定位的白色小字（提示标签） */
+            #hud .tip, #hud .label, #hud .hint { display: none !important; }
+          `
           doc.head?.appendChild(style)
         }
       } catch {}
       setSilkReady(true)
-      // 初始握手：深色 obsidian + HUD 打开 + 启用所有动效
-      send({ grade: 'obsidian', gain: 1.5, hud: true, state: 'idle', alive: true, reading: false })
+      // 初始握手：obsidian 深色 + 关 hud（我们用 React HUD 替代）+ alive
+      send({ grade: 'obsidian', gain: 1.5, hud: false, state: 'idle', alive: true })
     }
     iframe.addEventListener('load', onLoad)
     return () => iframe.removeEventListener('load', onLoad)
   }, [])
 
-  /* ── 2) 给 silk iframe 发消息的 helper ── */
   const send = (msg: Record<string, any>) => {
     try {
       iframeRef.current?.contentWindow?.postMessage({ type: 'vizor-silk', ...msg }, '*')
     } catch {}
   }
 
-  /* ── 3) silk iframe 现在自己接收鼠标事件（pointer-events: auto），
-        hover HUD / 扫描 / 拖拽 / 滚轮 / 陀螺 / 矩阵 全部 silk 内部处理。
-        不再需要 root 转发。 ── */
-
-  /* ── 4) 时间轴：按 SCRIPT 逐句播放 + 触发 silk 动效 ── */
+  /* ── 时间轴 ── */
   useEffect(() => {
     if (!silkReady || skipped) return
-
     const timers = timersRef.current
     let acc = 300
 
@@ -103,9 +128,7 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
       acc += line.hold
     })
 
-    const doneT = window.setTimeout(() => {
-      onEnterRef.current()
-    }, ms(acc + 400))
+    const doneT = window.setTimeout(() => { onEnterRef.current() }, ms(acc + 400))
     timers.push(doneT)
 
     return () => {
@@ -114,7 +137,6 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
     }
   }, [silkReady, skipped, SCRIPT])
 
-  /* ── 5) SKIP ── */
   const handleSkip = () => {
     if (skipped) return
     setSkipped(true)
@@ -124,9 +146,7 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
   }
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') handleSkip()
-    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') handleSkip() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
@@ -137,7 +157,7 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
 
   return (
     <div className="entry-vizor-root">
-      {/* ── 视觉核心：silk.html 莫比乌斯玻璃环（自带 HUD/侧边功能全部开启） ── */}
+      {/* ── silk 视觉核心（背景层，只占中央） ── */}
       <iframe
         ref={iframeRef}
         src="/entry-vizor.html"
@@ -146,78 +166,348 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
         allow="accelerometer; autoplay"
       />
 
-      {/* ── HUD 覆盖层：mission briefing ── */}
+      {/* ── HUD 覆盖层：5 列 Grid（左栏 / 左2 / 中央字幕 / 右2 / 右栏） ── */}
       <div className="entry-vizor-hud">
-        {/* 顶栏 */}
+
+        {/* ═══ 顶栏（跨 5 列） ═══ */}
         <header className="ev-top">
           <div className="ev-brand">
             <span className="ev-brand-mark" />
-            <span className="ev-brand-text">BAIGONG FORUM</span>
+            <span className="ev-brand-text">VIZOR</span>
+            <span className="ev-brand-divider">/</span>
+            <span className="ev-brand-sub">BAIGONG FORUM</span>
           </div>
-          <div className="ev-meta">
-            <span className="ev-meta-tag">OPERATION</span>
-            <span className="ev-meta-val">BAIGONG NETWORK</span>
+          <div className="ev-top-mid">
+            <div className="ev-mid-line">OPERATOR: {identityName.toUpperCase()}</div>
+            <div className="ev-mid-line">MISSION TYPE: AGENT BRIEFING</div>
+          </div>
+          <div className="ev-top-right">
+            <div className="ev-cap-level">CAPABILITY LEVEL · 05</div>
+            <div className="ev-verify-badge">
+              <span className="ev-verify-arrow">◀</span>
+              <span className="ev-verify-text">IDENTITY VERIFIED</span>
+              <span className="ev-verify-arrow">▶</span>
+            </div>
           </div>
         </header>
 
-        {/* 中央：用户头像 + ID（上下布局） */}
-        <div className={`ev-identity ${showIdentity ? 'ev-identity-show' : ''}`}>
-          <div className="ev-avatar-ring">
-            {userAvatarUrl ? (
-              <img src={userAvatarUrl} alt={identityName} className="ev-avatar-img" />
-            ) : emblemOverrideUrl ? (
-              <img src={emblemOverrideUrl} alt="站点标志" className="ev-avatar-img" />
-            ) : (
-              <svg viewBox="0 0 100 100" className="ev-avatar-svg" aria-hidden="true">
-                <g fill="rgba(80,220,160,0.45)">
-                  <circle cx="50" cy="36" r="14" />
-                  <path d="M20 88 C20 66, 36 58, 50 58 C64 58, 80 66, 80 88 Z" />
-                </g>
-                <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(80,220,160,0.4)" strokeWidth="1.5" />
-              </svg>
-            )}
-            <span className="ev-avatar-pulse" />
-          </div>
-          <div className="ev-identity-text">
-            <div className="ev-identity-id">{identityId}</div>
-            <div className="ev-identity-name">{identityName}</div>
-            <div className="ev-identity-level">ACCESS LEVEL · {accessLevel}</div>
-          </div>
-        </div>
-
-        {/* 中部字幕：当前句 */}
-        <div className="ev-caption-wrap">
-          {cur && (
-            <div key={cur.key} className="ev-caption">
-              <span className="ev-caption-tag">{cur.key.toUpperCase()}</span>
-              <span className="ev-caption-zh">{cur.zh}</span>
-              <span className="ev-caption-en">{cur.en}</span>
-              {cur.key === 's6' && (
-                <span className="ev-caption-name">{identityName}</span>
+        {/* ═══ 左侧栏（第 1 列） ═══ */}
+        <aside className="ev-col ev-col-l1">
+          {/* CORE PROFILE */}
+          <section className="ev-panel ev-panel-profile">
+            <div className="ev-panel-title">CORE PROFILE</div>
+            <div className="ev-profile-avatar">
+              {userAvatarUrl ? (
+                <img src={userAvatarUrl} alt={identityName} />
+              ) : emblemOverrideUrl ? (
+                <img src={emblemOverrideUrl} alt="emblem" />
+              ) : (
+                <svg viewBox="0 0 100 100" aria-hidden="true">
+                  <g fill="rgba(80,220,160,0.45)">
+                    <circle cx="50" cy="36" r="14" />
+                    <path d="M20 88 C20 66, 36 58, 50 58 C64 58, 80 66, 80 88 Z" />
+                  </g>
+                </svg>
               )}
             </div>
-          )}
-        </div>
-
-        {/* 底部：进度条 + SKIP */}
-        <footer className="ev-bottom">
-          <div className="ev-progress">
-            <div className="ev-progress-track">
-              <div className="ev-progress-bar" style={{ width: `${progress}%` }} />
+            <div className="ev-profile-rows">
+              <div className="ev-row"><span className="ev-k">ID</span><span className="ev-v">{identityId}</span></div>
+              <div className="ev-row"><span className="ev-k">NAME</span><span className="ev-v">{identityName}</span></div>
+              <div className="ev-row"><span className="ev-k">LEVEL</span><span className="ev-v">{accessLevel}</span></div>
+              <div className="ev-row"><span className="ev-k">NODE</span><span className="ev-v">{boundCountry}</span></div>
             </div>
-            <div className="ev-progress-meta">
-              <span className="ev-progress-step">
-                {step < 0 ? 'INIT' : `${String(step + 1).padStart(2, '0')} / ${String(SCRIPT.length).padStart(2, '0')}`}
-              </span>
-              <span className="ev-progress-pct">{Math.round(progress)}%</span>
+          </section>
+
+          {/* CORE LOCATION */}
+          <section className="ev-panel ev-panel-loc">
+            <div className="ev-panel-title">CORE LOCATION</div>
+            <div className="ev-loc-map">
+              <svg viewBox="0 0 200 120" className="ev-world-svg">
+                {/* 简化世界地图轮廓（用路径示意） */}
+                <path d="M 30 60 L 50 50 L 80 55 L 100 45 L 130 50 L 150 60 L 140 75 L 110 80 L 80 78 L 50 72 Z"
+                      fill="none" stroke="rgba(80,220,160,0.4)" strokeWidth="1" />
+                <path d="M 40 30 L 60 25 L 90 30 L 100 40 L 80 45 L 50 42 Z"
+                      fill="none" stroke="rgba(80,220,160,0.3)" strokeWidth="1" />
+                {/* 用户位置标记 */}
+                <circle cx="140" cy="55" r="3" fill="#64ffa0">
+                  <animate attributeName="r" values="3;5;3" dur="1.5s" repeatCount="indefinite" />
+                  <animate attributeName="opacity" values="1;0.4;1" dur="1.5s" repeatCount="indefinite" />
+                </circle>
+                <circle cx="140" cy="55" r="8" fill="none" stroke="#64ffa0" strokeWidth="0.8" opacity="0.5">
+                  <animate attributeName="r" values="8;14;8" dur="1.5s" repeatCount="indefinite" />
+                  <animate attributeName="opacity" values="0.5;0;0.5" dur="1.5s" repeatCount="indefinite" />
+                </circle>
+              </svg>
+            </div>
+            <div className="ev-loc-label">{boundCountry.toUpperCase()}</div>
+            <div className="ev-loc-sub">NODE · LOCAL DESKTOP</div>
+          </section>
+
+          {/* AVAILABLE INTEL */}
+          <section className="ev-panel ev-panel-intel">
+            <div className="ev-panel-title">AVAILABLE INTEL</div>
+            <div className="ev-intel-text">
+              <div>KNOWN AS: "{identityName.toUpperCase()}"</div>
+              <div>CLEARANCE: LEVEL 5</div>
+              <div>LANGUAGE: CHINESE / ENGLISH</div>
+              <div>LAST SEEN: {new Date().toISOString().slice(0, 10)}</div>
+            </div>
+          </section>
+
+          {/* STANDBY */}
+          <section className="ev-panel ev-panel-standby">
+            <div className="ev-panel-title">STANDBY</div>
+            <div className="ev-standby-text">LAST KNOWN ACTIVITY</div>
+            <div className="ev-standby-voice">VOICE COMMAND</div>
+            <div className="ev-voice-bars">
+              {Array.from({ length: 12 }).map((_, i) => (
+                <span key={i} className="ev-voice-bar" style={{ animationDelay: `${i * 80}ms` }} />
+              ))}
+            </div>
+          </section>
+        </aside>
+
+        {/* ═══ 左 2 栏（第 2 列）— HOLOGRAPHIC CORE ═══ */}
+        <aside className="ev-col ev-col-l2">
+          <section className="ev-panel ev-panel-holo">
+            <div className="ev-panel-title">HOLOGRAPHIC CORE</div>
+            <div className="ev-holo-frame">
+              {/* SVG 线框人头扫描（参考图2 左侧3D扫描效果） */}
+              <svg viewBox="0 0 200 240" className="ev-holo-svg">
+                <defs>
+                  <linearGradient id="holoGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#64ffa0" stopOpacity="0.8" />
+                    <stop offset="100%" stopColor="#3e9b6e" stopOpacity="0.3" />
+                  </linearGradient>
+                </defs>
+                {/* 人头轮廓线框 */}
+                {Array.from({ length: 28 }).map((_, i) => {
+                  const y = 20 + i * 7
+                  const w = 30 + Math.sin(i / 28 * Math.PI) * 40
+                  return (
+                    <ellipse key={i} cx="100" cy={y} rx={w} ry="2"
+                      fill="none" stroke="url(#holoGrad)" strokeWidth="0.6"
+                      opacity={0.4 + Math.sin(i / 4) * 0.3} />
+                  )
+                })}
+                {/* 垂直扫描线 */}
+                <line x1="30" y1="10" x2="30" y2="230" stroke="rgba(80,220,160,0.3)" strokeWidth="0.5" strokeDasharray="2,3" />
+                <line x1="170" y1="10" x2="170" y2="230" stroke="rgba(80,220,160,0.3)" strokeWidth="0.5" strokeDasharray="2,3" />
+                {/* 中央竖线 */}
+                <line x1="100" y1="10" x2="100" y2="230" stroke="rgba(100,255,160,0.5)" strokeWidth="0.5" />
+                {/* 扫描线（动画） */}
+                <line x1="20" y1="0" x2="180" y2="0" stroke="#64ffa0" strokeWidth="1.5" opacity="0.8">
+                  <animate attributeName="y1" values="0;240;0" dur="3s" repeatCount="indefinite" />
+                  <animate attributeName="y2" values="0;240;0" dur="3s" repeatCount="indefinite" />
+                </line>
+              </svg>
+              {/* 角落坐标 */}
+              <span className="ev-holo-corner ev-holo-corner-tl">YPR 0/0/0</span>
+              <span className="ev-holo-corner ev-holo-corner-br">SCAN ACTIVE</span>
+            </div>
+            <div className="ev-holo-tag">DEEPSEEK</div>
+            <div className="ev-holo-tag-sub">NEURAL SCAN v2.17</div>
+          </section>
+        </aside>
+
+        {/* ═══ 中央列（第 3 列）— silk 玻璃环 + 用户身份 + 字幕 ═══ */}
+        <main className="ev-col ev-col-center">
+          {/* 用户身份（上下布局：头像 + ID + name + level） */}
+          <div className={`ev-identity ${showIdentity ? 'ev-identity-show' : ''}`}>
+            <div className="ev-avatar-ring">
+              {userAvatarUrl ? (
+                <img src={userAvatarUrl} alt={identityName} className="ev-avatar-img" />
+              ) : emblemOverrideUrl ? (
+                <img src={emblemOverrideUrl} alt="站点标志" className="ev-avatar-img" />
+              ) : (
+                <svg viewBox="0 0 100 100" className="ev-avatar-svg" aria-hidden="true">
+                  <g fill="rgba(80,220,160,0.45)">
+                    <circle cx="50" cy="36" r="14" />
+                    <path d="M20 88 C20 66, 36 58, 50 58 C64 58, 80 66, 80 88 Z" />
+                  </g>
+                  <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(80,220,160,0.4)" strokeWidth="1.5" />
+                </svg>
+              )}
+              <span className="ev-avatar-pulse" />
+            </div>
+            <div className="ev-identity-text">
+              <div className="ev-identity-id">{identityId}</div>
+              <div className="ev-identity-name">{identityName}</div>
+              <div className="ev-identity-level">ACCESS LEVEL · {accessLevel}</div>
             </div>
           </div>
-          <button className="ev-skip" onClick={handleSkip} type="button">
-            SKIP <span className="ev-skip-hint">ESC</span>
-          </button>
-        </footer>
 
-        {/* 角标 HUD 装饰 */}
+          {/* 字幕（在 silk 下方） */}
+          <div className="ev-caption-wrap">
+            {cur && (
+              <div key={cur.key} className="ev-caption">
+                <span className="ev-caption-tag">{cur.key.toUpperCase()}</span>
+                <span className="ev-caption-zh">{cur.zh}</span>
+                <span className="ev-caption-en">{cur.en}</span>
+                {cur.key === 's6' && (
+                  <span className="ev-caption-name">{identityName}</span>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 底部进度条 + SKIP（在中央列底部） */}
+          <div className="ev-center-bottom">
+            <div className="ev-progress">
+              <div className="ev-progress-track">
+                <div className="ev-progress-bar" style={{ width: `${progress}%` }} />
+              </div>
+              <div className="ev-progress-meta">
+                <span className="ev-progress-step">
+                  {step < 0 ? 'INIT' : `${String(step + 1).padStart(2, '0')} / ${String(SCRIPT.length).padStart(2, '0')}`}
+                </span>
+                <span className="ev-progress-pct">{Math.round(progress)}%</span>
+              </div>
+            </div>
+            <button className="ev-skip" onClick={handleSkip} type="button">
+              SKIP <span className="ev-skip-hint">ESC</span>
+            </button>
+          </div>
+        </main>
+
+        {/* ═══ 右 2 栏（第 4 列）— GEOMETRY FRAME / KEYCHAIN ═══ */}
+        <aside className="ev-col ev-col-r2">
+          <section className="ev-panel ev-panel-geo">
+            <div className="ev-panel-title">GEOMETRY FRAME</div>
+            <div className="ev-geo-frame">
+              {/* 几何图形扫描（旋转的多边形） */}
+              <svg viewBox="0 0 200 200" className="ev-geo-svg">
+                <g transform="translate(100,100)">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <polygon key={i}
+                      points="0,-60 52,-30 52,30 0,60 -52,30 -52,-30"
+                      fill="none"
+                      stroke={i === 0 ? '#64ffa0' : 'rgba(80,220,160,0.4)'}
+                      strokeWidth={i === 0 ? 1.2 : 0.6}
+                      transform={`rotate(${i * 30}) scale(${1 - i * 0.2})`}>
+                      <animateTransform attributeName="transform" type="rotate"
+                        values={`${i * 30} ${0} ${0};${i * 30 + 360} ${0} ${0}`}
+                        dur={`${8 + i * 2}s`} repeatCount="indefinite" />
+                    </polygon>
+                  ))}
+                  {/* 中心点 */}
+                  <circle r="4" fill="#64ffa0">
+                    <animate attributeName="r" values="4;6;4" dur="2s" repeatCount="indefinite" />
+                  </circle>
+                </g>
+              </svg>
+            </div>
+            <div className="ev-geo-tag">MATCH 99.7%</div>
+          </section>
+
+          <section className="ev-panel ev-panel-intel-r">
+            <div className="ev-panel-title">AVAILABLE INTEL</div>
+            <div className="ev-intel-rows">
+              <div className="ev-row"><span className="ev-k">SESSION</span><span className="ev-v">FREE-TIER</span></div>
+              <div className="ev-row"><span className="ev-k">STORAGE</span><span className="ev-v">LOCAL</span></div>
+              <div className="ev-row"><span className="ev-k">LAST SYNC</span><span className="ev-v">{new Date().toISOString().slice(0, 10)}</span></div>
+            </div>
+            <div className="ev-intel-bars">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="ev-intel-bar-row">
+                  <span className="ev-intel-bar-label">{['PAGE', 'CACHE', 'VOICE', 'NODE', 'SYNC'][i]}</span>
+                  <div className="ev-intel-bar-track">
+                    <div className="ev-intel-bar-fill" style={{ width: `${[99.4, 88.7, 76.2, 95.1, 82.3][i]}%` }} />
+                  </div>
+                  <span className="ev-intel-bar-val">{[99.4, 88.7, 76.2, 95.1, 82.3][i]}%</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="ev-panel ev-panel-key">
+            <div className="ev-panel-title">KEYCHAIN</div>
+            <div className="ev-key-icon">🔐</div>
+            <div className="ev-key-text">LOCAL VAULT</div>
+            <div className="ev-key-text2">AES-256 SEALED</div>
+          </section>
+        </aside>
+
+        {/* ═══ 右侧栏（第 5 列）— OPTICAL FEEDS ═══ */}
+        <aside className="ev-col ev-col-r1">
+          <section className="ev-panel ev-panel-feeds">
+            <div className="ev-panel-title">OPTICAL FEEDS</div>
+            <div className="ev-feeds-sub">ALL AVAILABLE INTEL</div>
+            <div className="ev-feeds-sub2">VIZOR MODULE FEEDS · STRICTLY CONFIDENTIAL</div>
+          </section>
+
+          {/* NEURAL LINK */}
+          <section className="ev-panel ev-panel-neural">
+            <div className="ev-panel-title-sm">NEURAL LINK</div>
+            <div className="ev-neural-graph">
+              <svg viewBox="0 0 180 60">
+                {Array.from({ length: 24 }).map((_, i) => {
+                  const x = i * 7.5 + 5
+                  const h = 10 + Math.sin(i * 0.6) * 20 + Math.random() * 5
+                  return (
+                    <line key={i} x1={x} y1="55" x2={x} y2={55 - h}
+                      stroke="rgba(80,220,160,0.7)" strokeWidth="1.5">
+                      <animate attributeName="y2" values={`${55 - h};${55 - h * 0.4};${55 - h}`}
+                        dur={`${1 + i * 0.05}s`} repeatCount="indefinite" />
+                    </line>
+                  )
+                })}
+              </svg>
+            </div>
+            <div className="ev-neural-meta">SYNCED · 24 CHANNELS</div>
+          </section>
+
+          {/* TOOL REGISTRY */}
+          <section className="ev-panel ev-panel-tools">
+            <div className="ev-panel-title-sm">TOOL REGISTRY</div>
+            <div className="ev-tools-list">
+              {['voice.channel', 'image.render', 'web.fetch', 'memory.store', 'tool.registry', 'agent.coop', 'sys.diag'].map((t, i) => (
+                <div key={i} className="ev-tool-row">
+                  <span className="ev-tool-name">{t}</span>
+                  <span className="ev-tool-status">OK</span>
+                </div>
+              ))}
+            </div>
+            <div className="ev-tools-meta">24 LOADED</div>
+          </section>
+
+          {/* MEMORY VAULT */}
+          <section className="ev-panel ev-panel-memory">
+            <div className="ev-panel-title-sm">MEMORY VAULT</div>
+            <div className="ev-memory-rows">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="ev-memory-row">
+                  <span className="ev-memory-addr">0x{(0xA000 + i * 0x100).toString(16).toUpperCase()}</span>
+                  <span className="ev-memory-data">{Array.from({ length: 8 }).map(() => Math.floor(Math.random() * 16).toString(16).toUpperCase()).join(' ')}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* VOICE CHANNEL */}
+          <section className="ev-panel ev-panel-voice">
+            <div className="ev-panel-title-sm">VOICE CHANNEL</div>
+            <div className="ev-voice-wave">
+              <svg viewBox="0 0 180 50">
+                <path
+                  d={Array.from({ length: 60 }).map((_, i) => {
+                    const x = i * 3
+                    const y = 25 + Math.sin(i * 0.3) * 12 * Math.sin(i * 0.05)
+                    return `${i === 0 ? 'M' : 'L'} ${x} ${y}`
+                  }).join(' ')}
+                  fill="none" stroke="#64ffa0" strokeWidth="1.2">
+                  <animate attributeName="stroke-opacity" values="0.5;1;0.5" dur="1.8s" repeatCount="indefinite" />
+                </path>
+              </svg>
+            </div>
+            <div className="ev-voice-meta">48 kHz · STEREO</div>
+          </section>
+        </aside>
+
+        {/* ═══ 底部时钟（左下角） ═══ */}
+        <div className="ev-clock">{clock}</div>
+
+        {/* ═══ 角标 HUD 装饰 ═══ */}
         <div className="ev-corner ev-corner-tl" />
         <div className="ev-corner ev-corner-tr" />
         <div className="ev-corner ev-corner-bl" />
