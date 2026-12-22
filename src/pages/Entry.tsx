@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '../types'
 import { avatarUrl } from '../fileStore'
+import { WORLD_MAP_PATH } from '../data/worldPath'
 import './Entry.css'
 
 interface EntryProps {
@@ -246,85 +247,59 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
             </div>
           </section>
 
-          {/* CORE LOCATION · 全息地球 + 定位点闪烁 */}
+          {/* CORE LOCATION · 真实世界地图（Natural Earth 数据） + 定位点闪烁 */}
           <section className="ev-panel ev-panel-loc">
             <div className="ev-panel-title">CORE LOCATION</div>
             <div className="ev-loc-map">
-              <svg viewBox="0 0 200 200" className="ev-globe-svg">
+              <svg viewBox="0 0 1000 500" className="ev-world-svg" preserveAspectRatio="xMidYMid meet">
                 <defs>
-                  <radialGradient id="globeGlow" cx="50%" cy="50%" r="50%">
+                  <radialGradient id="mapGlow" cx="78%" cy="30%" r="40%">
                     <stop offset="0%" stopColor="rgba(100,255,160,0.15)" />
-                    <stop offset="70%" stopColor="rgba(80,220,160,0.04)" />
                     <stop offset="100%" stopColor="transparent" />
                   </radialGradient>
-                  <clipPath id="globeClip"><circle cx="100" cy="100" r="80" /></clipPath>
                 </defs>
-                {/* 外层光晕 */}
-                <circle cx="100" cy="100" r="95" fill="url(#globeGlow)" />
-                {/* 球体外框 */}
-                <circle cx="100" cy="100" r="80" fill="none" stroke="rgba(100,255,160,0.6)" strokeWidth="1" />
-                {/* 轨道环（倾斜） */}
-                <ellipse cx="100" cy="100" rx="100" ry="20" fill="none" stroke="rgba(80,220,160,0.25)" strokeWidth="0.5" transform="rotate(-20 100 100)" />
-                <ellipse cx="100" cy="100" rx="100" ry="20" fill="none" stroke="rgba(80,220,160,0.18)" strokeWidth="0.5" transform="rotate(20 100 100)" />
-
-                {/* 经纬线（在球体 clip 内） */}
-                <g clipPath="url(#globeClip)">
-                  {/* 纬线（水平） */}
-                  {[-60, -30, 0, 30, 60].map((lat, i) => {
-                    const y = 100 - lat * 0.9
-                    const ry = Math.sqrt(Math.max(0, 80 * 80 - lat * lat * 0.81))
-                    return (
-                      <ellipse key={`lat${i}`} cx="100" cy={y} rx={ry} ry={Math.max(1, ry * 0.18)}
-                        fill="none" stroke="rgba(80,220,160,0.35)" strokeWidth="0.5" />
-                    )
-                  })}
-                  {/* 经线（垂直，旋转动画模拟自转） */}
-                  <g>
-                    <animateTransform attributeName="transform" type="rotate"
-                      from="0 100 100" to="360 100 100" dur="24s" repeatCount="indefinite" />
-                    {[0, 30, 60, 90, 120, 150].map((lon, i) => (
-                      <ellipse key={`lon${i}`} cx="100" cy="100"
-                        rx={Math.abs(Math.cos(lon * Math.PI / 180)) * 80} ry="80"
-                        fill="none" stroke="rgba(80,220,160,0.3)" strokeWidth="0.5"
-                        transform={`rotate(${lon} 100 100)`} />
-                    ))}
-                    {/* 大陆轮廓（简化示意多边形） */}
-                    <path d="M 70 70 L 90 65 L 110 72 L 125 70 L 140 80 L 130 90 L 115 95 L 95 92 L 80 85 Z"
-                      fill="rgba(80,220,160,0.15)" stroke="rgba(100,255,160,0.4)" strokeWidth="0.6" />
-                    <path d="M 60 110 L 80 105 L 100 115 L 95 130 L 75 135 L 60 125 Z"
-                      fill="rgba(80,220,160,0.12)" stroke="rgba(100,255,160,0.3)" strokeWidth="0.6" />
-                    <path d="M 130 120 L 145 115 L 155 125 L 145 140 L 130 135 Z"
-                      fill="rgba(80,220,160,0.1)" stroke="rgba(100,255,160,0.3)" strokeWidth="0.6" />
-                  </g>
-                </g>
-
-                {/* 定位点（中国位置 · 闪烁脉冲） */}
-                <g transform="translate(135, 90)">
-                  {/* 脉冲外圈 */}
-                  <circle r="4" fill="none" stroke="#64ffa0" strokeWidth="1" opacity="0.9">
-                    <animate attributeName="r" values="4;18;4" dur="2s" repeatCount="indefinite" />
+                {/* 背景网格 */}
+                {Array.from({ length: 11 }).map((_, i) => (
+                  <line key={`gh${i}`} x1="0" y1={i * 50} x2="1000" y2={i * 50}
+                    stroke="rgba(80,220,160,0.06)" strokeWidth="0.5" />
+                ))}
+                {Array.from({ length: 19 }).map((_, i) => (
+                  <line key={`gv${i}`} x1={i * 55.5} y1="0" x2={i * 55.5} y2="500"
+                    stroke="rgba(80,220,160,0.06)" strokeWidth="0.5" />
+                ))}
+                {/* 真实世界地图（285 国大陆轮廓） */}
+                <path d={WORLD_MAP_PATH}
+                  fill="rgba(80,220,160,0.12)"
+                  stroke="rgba(100,255,160,0.55)"
+                  strokeWidth="0.6" />
+                {/* 中国定位点（经度 104°E 纬度 35°N → SVG 789, 153） */}
+                <g transform="translate(789, 153)">
+                  {/* 光晕 */}
+                  <circle r="30" fill="url(#mapGlow)" />
+                  {/* 双脉冲圈 */}
+                  <circle r="4" fill="none" stroke="#64ffa0" strokeWidth="1.5" opacity="0.9">
+                    <animate attributeName="r" values="4;24;4" dur="2s" repeatCount="indefinite" />
                     <animate attributeName="opacity" values="0.9;0;0.9" dur="2s" repeatCount="indefinite" />
                   </circle>
-                  <circle r="4" fill="none" stroke="#64ffa0" strokeWidth="0.8" opacity="0.7">
-                    <animate attributeName="r" values="4;14;4" dur="2s" begin="0.6s" repeatCount="indefinite" />
-                    <animate attributeName="opacity" values="0.7;0;0.7" dur="2s" begin="0.6s" repeatCount="indefinite" />
+                  <circle r="4" fill="none" stroke="#64ffa0" strokeWidth="1" opacity="0.7">
+                    <animate attributeName="r" values="4;18;4" dur="2s" begin="0.7s" repeatCount="indefinite" />
+                    <animate attributeName="opacity" values="0.7;0;0.7" dur="2s" begin="0.7s" repeatCount="indefinite" />
                   </circle>
                   {/* 中心点 */}
-                  <circle r="3" fill="#64ffa0">
-                    <animate attributeName="r" values="3;4;3" dur="1s" repeatCount="indefinite" />
+                  <circle r="4" fill="#64ffa0">
+                    <animate attributeName="r" values="4;6;4" dur="1.2s" repeatCount="indefinite" />
                   </circle>
                   {/* 十字准星 */}
-                  <line x1="-8" y1="0" x2="8" y2="0" stroke="#64ffa0" strokeWidth="0.5" opacity="0.6" />
-                  <line x1="0" y1="-8" x2="0" y2="8" stroke="#64ffa0" strokeWidth="0.5" opacity="0.6" />
-                  {/* 定位线（连接到标签） */}
-                  <line x1="6" y1="-6" x2="20" y2="-20" stroke="#64ffa0" strokeWidth="0.5" opacity="0.5" />
-                  <text x="22" y="-22" fontSize="7" fill="#64ffa0" fontFamily="monospace" letterSpacing="0.5">LOCKED</text>
+                  <line x1="-10" y1="0" x2="10" y2="0" stroke="#64ffa0" strokeWidth="0.8" opacity="0.7" />
+                  <line x1="0" y1="-10" x2="0" y2="10" stroke="#64ffa0" strokeWidth="0.8" opacity="0.7" />
+                  {/* 定位线 + 标签 */}
+                  <line x1="8" y1="-8" x2="40" y2="-40" stroke="#64ffa0" strokeWidth="0.6" opacity="0.6" />
+                  <text x="44" y="-42" fontSize="12" fill="#64ffa0" fontFamily="monospace" letterSpacing="1">CN · LOCKED</text>
                 </g>
-
-                {/* 扫描线（球面扫过） */}
-                <line x1="20" y1="100" x2="180" y2="100" stroke="rgba(100,255,160,0.3)" strokeWidth="0.5">
-                  <animateTransform attributeName="transform" type="rotate"
-                    from="0 100 100" to="360 100 100" dur="6s" repeatCount="indefinite" />
+                {/* 扫描线（从左到右扫过） */}
+                <line x1="0" y1="0" x2="0" y2="500" stroke="rgba(100,255,160,0.4)" strokeWidth="1">
+                  <animate attributeName="x1" values="0;1000;0" dur="8s" repeatCount="indefinite" />
+                  <animate attributeName="x2" values="0;1000;0" dur="8s" repeatCount="indefinite" />
                 </line>
               </svg>
             </div>
@@ -370,22 +345,34 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
               {/* 侧面人脸线框（严格按图2：朝右侧面轮廓，密集横线组成） */}
               <svg viewBox="0 0 200 240" className="ev-holo-svg">
                 <defs>
-                  {/* 侧面人脸轮廓（朝右，包含额头/鼻梁/鼻尖/上下唇/下巴/颈部） */}
+                  {/* 真实侧面人脸轮廓（朝右，基于解剖学比例：
+                      头顶/后脑/额头/眉毛/眼窝/鼻梁/鼻尖/鼻底/人中/上下唇/唇下凹/下巴/颈部） */}
                   <path id="faceOutline" d="
-                    M 100 18
-                    C 120 22, 128 38, 130 58
-                    C 132 70, 138 78, 142 88
-                    C 144 94, 142 98, 138 100
-                    C 136 102, 134 104, 134 108
-                    C 134 112, 138 114, 138 118
-                    C 138 122, 132 124, 130 128
-                    C 128 134, 124 140, 118 146
-                    C 110 154, 100 158, 90 160
-                    L 70 168
-                    C 60 162, 54 152, 52 138
-                    C 50 122, 52 108, 54 96
-                    C 56 78, 60 60, 70 42
-                    C 78 26, 90 16, 100 18 Z
+                    M 100 20
+                    C 115 20, 125 30, 128 45
+                    C 130 55, 130 62, 128 68
+                    L 126 72
+                    C 128 75, 132 78, 136 82
+                    L 142 88
+                    C 145 92, 146 95, 144 98
+                    L 138 102
+                    C 136 104, 134 106, 134 108
+                    L 132 110
+                    C 134 112, 136 114, 136 116
+                    C 136 118, 134 120, 132 122
+                    L 130 124
+                    C 132 126, 134 128, 134 130
+                    C 134 133, 130 136, 126 138
+                    L 122 142
+                    C 118 148, 112 152, 105 156
+                    L 92 162
+                    C 85 166, 78 166, 72 160
+                    L 62 152
+                    C 56 146, 52 138, 50 128
+                    C 48 118, 48 108, 50 96
+                    C 52 82, 56 68, 62 54
+                    C 68 40, 78 28, 88 22
+                    C 92 20, 96 20, 100 20 Z
                   " />
                   <clipPath id="faceClip"><use href="#faceOutline" /></clipPath>
                   <linearGradient id="faceGrad" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -420,12 +407,12 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
 
                 {/* 数据标记点（红线连接小方块到人脸关键位置） */}
                 {[
-                  { x: 132, y: 75,  label: 'EYE',    lx: 165, ly: 65 },
-                  { x: 140, y: 95,  label: 'NOSE',   lx: 170, ly: 100 },
-                  { x: 134, y: 115, label: 'MOUTH',  lx: 165, ly: 135 },
-                  { x: 118, y: 145, label: 'CHIN',   lx: 155, ly: 170 },
-                  { x: 70,  y: 50,  label: 'CRANIA', lx: 25,  ly: 40 },
-                  { x: 60,  y: 120, label: 'NECK',   lx: 20,  ly: 140 },
+                  { x: 130, y: 70,  label: 'EYE',    lx: 170, ly: 60 },
+                  { x: 142, y: 92,  label: 'NOSE',   lx: 175, ly: 95 },
+                  { x: 134, y: 116, label: 'MOUTH',  lx: 170, ly: 130 },
+                  { x: 122, y: 142, label: 'CHIN',   lx: 160, ly: 165 },
+                  { x: 72,  y: 45,  label: 'CRANIA', lx: 25,  ly: 35 },
+                  { x: 58,  y: 130, label: 'NECK',   lx: 20,  ly: 150 },
                 ].map((p, i) => (
                   <g key={i}>
                     {/* 连接线 */}

@@ -353,22 +353,20 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* CORE LOCATION · 全息地球 */
+/* CORE LOCATION · 真实世界地图 */
 .ev-panel-loc { flex: 0 0 auto; }
 .ev-loc-map {
   width: 100%;
-  aspect-ratio: 1;
-  background: radial-gradient(circle at 50% 50%, rgba(80,220,160,0.05), transparent 70%);
+  aspect-ratio: 2 / 1;
+  background: rgba(80, 220, 160, 0.03);
+  border: 1px solid rgba(80, 220, 160, 0.15);
   margin-bottom: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: hidden;
 }
-.ev-globe-svg {
+.ev-world-svg {
   width: 100%;
   height: 100%;
-  max-width: 200px;
-  max-height: 200px;
+  display: block;
 }
 .ev-loc-label {
   font-size: 11px;
