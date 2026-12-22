@@ -478,26 +478,37 @@
   min-height: 240px;
 }
 
-/* ── 真实人脸实体（照片 + 暗绿调 + 扫描） ── */
-.ev-face-img {
+/* ── 面具（黑框内 · 缓慢自转） ── */
+.ev-mask-stage {
   position: absolute;
   inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 620px;
+  perspective-origin: 50% 46%;
+  overflow: hidden;
+}
+.ev-mask-rotator {
+  width: 76%;
+  height: 86%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-style: preserve-3d;
+  backface-visibility: visible;
+  animation: evMaskSpin 16s linear infinite;
+  filter: drop-shadow(0 0 14px rgba(100, 255, 160, 0.35));
+}
+@keyframes evMaskSpin {
+  from { transform: rotateY(0deg) rotateX(2deg); }
+  to   { transform: rotateY(360deg) rotateX(2deg); }
+}
+.ev-mask-svg {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 28%;
-  filter: grayscale(0.75) contrast(1.15) brightness(0.72) sepia(0.15);
-  opacity: 0.95;
-}
-/* 绿色调滤镜 */
-.ev-face-tint {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse at 50% 38%, rgba(80, 220, 160, 0.12) 0%, transparent 62%),
-    linear-gradient(180deg, rgba(5, 20, 14, 0.55) 0%, rgba(5, 20, 14, 0.15) 45%, rgba(5, 20, 14, 0.85) 100%);
-  mix-blend-mode: screen;
-  pointer-events: none;
+  display: block;
+  overflow: visible;
 }
 /* 水平扫描细纹理 */
 .ev-face-scanlines {

@@ -342,15 +342,91 @@ export default function Entry({ user, settings, onEnter }: EntryProps) {
               </span>
             </div>
             <div className="ev-holo-frame">
-              {/* ── 真实人脸照片（黑框内实体渲染）+ 扫描动画 ── */}
-              <img
-                src="/face.jpg"
-                alt=""
-                className="ev-face-img"
-                draggable={false}
-              />
-              {/* 深色/绿色调滤镜层 */}
-              <div className="ev-face-tint" />
+              {/* ── 面具（黑框内 · 缓慢自转）── */}
+              <div className="ev-mask-stage">
+                <div className="ev-mask-rotator">
+                  <svg viewBox="0 0 200 240" className="ev-mask-svg">
+                    <defs>
+                      <linearGradient id="maskFace" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#0e2b20" />
+                        <stop offset="45%" stopColor="#1d5340" />
+                        <stop offset="100%" stopColor="#07160f" />
+                      </linearGradient>
+                      <linearGradient id="maskEdge" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#5effb0" stopOpacity="0.9" />
+                        <stop offset="50%" stopColor="#9dffcd" stopOpacity="1" />
+                        <stop offset="100%" stopColor="#2e8f66" stopOpacity="0.75" />
+                      </linearGradient>
+                      <radialGradient id="maskGlow" cx="50%" cy="42%" r="55%">
+                        <stop offset="0%" stopColor="#64ffa0" stopOpacity="0.28" />
+                        <stop offset="100%" stopColor="#64ffa0" stopOpacity="0" />
+                      </radialGradient>
+                    </defs>
+
+                    {/* 面部基础（面具轮廓：额头—颧骨—下颌—下巴） */}
+                    <path
+                      d="M 100 18
+                         C 130 18 152 34 156 62
+                         C 159 82 158 100 154 118
+                         C 150 138 140 158 126 172
+                         C 117 182 108 188 100 190
+                         C 92 188 83 182 74 172
+                         C 60 158 50 138 46 118
+                         C 42 100 41 82 44 62
+                         C 48 34 70 18 100 18 Z"
+                      fill="url(#maskFace)"
+                      stroke="url(#maskEdge)"
+                      strokeWidth="1.6"
+                    />
+
+                    {/* 额部装饰线 */}
+                    <path d="M 62 52 Q 100 40 138 52" fill="none" stroke="#5effb0" strokeWidth="0.8" opacity="0.75" />
+                    <path d="M 56 66 Q 100 54 144 66" fill="none" stroke="#5effb0" strokeWidth="0.6" opacity="0.5" />
+
+                    {/* 眼部（面具开孔 · 杏仁形） */}
+                    <path d="M 58 92 Q 78 80 96 92 Q 78 104 58 92 Z"
+                      fill="#02100a" stroke="#7dffba" strokeWidth="1.1" />
+                    <path d="M 142 92 Q 122 80 104 92 Q 122 104 142 92 Z"
+                      fill="#02100a" stroke="#7dffba" strokeWidth="1.1" />
+                    {/* 眼孔内微光 */}
+                    <ellipse cx="77" cy="92" rx="7" ry="3.6" fill="#64ffa0" opacity="0.35" />
+                    <ellipse cx="123" cy="92" rx="7" ry="3.6" fill="#64ffa0" opacity="0.35" />
+
+                    {/* 鼻梁棱线 */}
+                    <path d="M 100 96 L 94 132 L 100 140 L 106 132 Z"
+                      fill="none" stroke="#5effb0" strokeWidth="1" opacity="0.85" />
+                    {/* 鼻孔 */}
+                    <ellipse cx="94" cy="142" rx="4" ry="2.6" fill="#02100a" stroke="#4fd895" strokeWidth="0.6" />
+                    <ellipse cx="106" cy="142" rx="4" ry="2.6" fill="#02100a" stroke="#4fd895" strokeWidth="0.6" />
+
+                    {/* 嘴部格栅（面具通气口） */}
+                    <rect x="82" y="156" width="36" height="16" rx="2"
+                      fill="#02100a" stroke="#7dffba" strokeWidth="0.9" />
+                    {[0, 1, 2, 3].map(i => (
+                      <line key={i} x1={84 + i * 9} y1="158" x2={84 + i * 9} y2="170"
+                        stroke="#4fd895" strokeWidth="0.7" opacity="0.8" />
+                    ))}
+
+                    {/* 中线（对称轴高光） */}
+                    <line x1="100" y1="24" x2="100" y2="186" stroke="#9dffcd" strokeWidth="0.4" opacity="0.28" />
+
+                    {/* 面具边缘铆钉 */}
+                    {[
+                      [52, 74], [148, 74], [48, 106], [152, 106], [58, 140], [142, 140], [78, 176], [122, 176],
+                    ].map(([cx, cy], i) => (
+                      <circle key={i} cx={cx} cy={cy} r="1.9"
+                        fill="#0a2418" stroke="#7dffba" strokeWidth="0.7" opacity="0.9" />
+                    ))}
+
+                    {/* 侧边连接件（耳部） */}
+                    <path d="M 44 78 Q 36 92 44 108" fill="none" stroke="#5effb0" strokeWidth="1.2" opacity="0.8" />
+                    <path d="M 156 78 Q 164 92 156 108" fill="none" stroke="#5effb0" strokeWidth="1.2" opacity="0.8" />
+
+                    {/* 内部辉光 */}
+                    <ellipse cx="100" cy="105" rx="70" ry="86" fill="url(#maskGlow)" pointerEvents="none" />
+                  </svg>
+                </div>
+              </div>
               {/* 水平扫描细纹理 */}
               <div className="ev-face-scanlines" />
               {/* 网格 */}
